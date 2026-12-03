@@ -817,7 +817,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
   const chosenSig = JSON.stringify(chosen.map((l) => [l.key, l.qty, l.price]));
   const ensureCustomerQuote = async (name: string) => {
     if (cQuote && cQuote.sig === chosenSig) return cQuote.id;
-    const r = await save({ data: { pw, customer_id: null, customer_name: name, phone: cust.phone || presetPhone || null, city: cust.city || null, notes: notes || null, items: chosen } });
+    const r = await save({ data: { pw, customer_id: null, customer_name: name, phone: cust.phone || presetPhone || null, city: cust.city || null, notes: notes || null, items: chosen, via: "customer" } });
     setCQuote({ id: r.id, no: r.quote_no, sig: chosenSig }); setNo(r.quote_no);
     return r.id;
   };

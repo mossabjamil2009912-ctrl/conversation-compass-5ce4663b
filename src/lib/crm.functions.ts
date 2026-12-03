@@ -477,16 +477,18 @@ export const saveQuote = createServerFn({ method: "POST" })
     city: z.string().max(100).nullable(),
     notes: z.string().max(2000).nullable(),
     items: z.array(z.object({ key: z.string().max(100), name: z.string().max(500), unit: z.string().max(50).nullable(), price: z.number().nonnegative(), qty: z.number().positive().max(100000), specs: z.array(z.string().max(1000)).max(200) })).min(1).max(200),
+    via: z.literal("customer").optional(),
   }).parse(d))
   .handler(async ({ data }) => {
     const { requireQuoteAccess } = await import("./quote-access.server");
     const access = await requireQuoteAccess(data.pw, process.env["DASHBOARD_PASSWORD"], process.env["QUOTE_SESSION_SECRET"]);
     const { supabaseAdmin } = await import("@/lib/db.server");
-    const { pw: _pw, ...rest } = data;
+    const { pw: _pw, via, ...rest } = data;
     if (access.mode === "user") rest.customer_id = null;
     const total = rest.items.reduce((s, i) => s + i.price * i.qty, 0);
     const created_by_team_id = access.session?.data.teamId ?? null;
-    const isCustomer = Boolean(access.session?.data.customer);
+    // Customer-service path (public link or the in-app button) always lands in sales «خدمة العملاء».
+    const isCustomer = Boolean(access.session?.data.customer) || via === "customer";
     if (isCustomer && !rest.phone) rest.phone = access.session?.data.phone ?? null;
     const { data: row, error } = await supabaseAdmin.from("quotes").insert({ ...rest, total, created_by_team_id, created_via: isCustomer ? "customer" : null }).select("id, quote_no").single();
     if (error) throw new Error(error.message);
