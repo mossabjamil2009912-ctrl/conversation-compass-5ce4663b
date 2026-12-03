@@ -135,7 +135,7 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
   }
 
   return (
-    <div dir="rtl" className={`fixed inset-x-3 bottom-3 z-50 flex h-[78vh] flex-col overflow-hidden rounded-2xl border border-border bg-background text-foreground shadow-2xl sm:inset-x-auto ${side === "right" ? "sm:right-5" : "sm:left-5"} sm:w-[400px]`}>
+    <div dir="rtl" className={`fixed inset-x-[40px] bottom-3 z-50 flex h-[min(calc(78vh+76px),calc(100dvh-24px))] flex-col overflow-hidden rounded-2xl border-[3px] border-[#d71920] [border-block-end-color:#1d4ed8] [border-inline-start-color:#1d4ed8] bg-background text-foreground shadow-2xl sm:inset-x-auto ${side === "right" ? "sm:right-5" : "sm:left-5"} sm:w-[324px]`}>
       <div className="flex items-center justify-between bg-ink px-4 py-3 text-ink-foreground">
         <div className="flex items-center gap-2 font-semibold">
           <img src={logo} alt="" className="h-7 w-7 rounded-full bg-card object-contain p-0.5" />
