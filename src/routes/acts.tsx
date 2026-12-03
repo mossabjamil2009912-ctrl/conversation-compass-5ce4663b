@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Sun, Users, GraduationCap, Star, MapPin, X, Check, Upload, Search, Briefcase, ChevronLeft } from "lucide-react";
+import { Sun, Users, GraduationCap, Star, MapPin, X, Check, Upload, Search, Briefcase, ChevronLeft, BadgeCheck, Wrench, Images, MessageSquare, UserRound, SlidersHorizontal } from "lucide-react";
 import logoWhite from "@/assets/actes-logo-white.png";
 import { tieredOptions, tiersDayNight, dailyNeed, dailyProduction, type DayNight, type ComMethod } from "@/components/QuoteBuilder";
 import { actsKwhPrice, actsQuoteRequest, actsListEngineers, actsGetEngineer, actsServiceRequest, actsRegister, actsUpload, actsReportReview } from "@/lib/acts.functions";
@@ -197,39 +197,63 @@ function Engineers() {
   const { data = [], isLoading } = useQuery(offlineQuery({ queryKey: ["acts-engineers"], queryFn: () => list() }));
   const [q, setQ] = useState(""); const [sp, setSp] = useState(""); const [gov, setGov] = useState(""); const [svc, setSvc] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [sort, setSort] = useState<"avg" | "exp">("avg");
   const [reqFor, setReqFor] = useState<Eng | null | undefined>(undefined);
   useBackLayer(Boolean(open), () => setOpen(null));
   useBackLayer(reqFor !== undefined, () => setReqFor(undefined));
   const shown = data.filter((e) => (!sp || e.specialty === sp) && (!gov || e.governorate === gov) && (!svc || e.services.includes(svc)) && (!q || `${e.name} ${e.skills.join(" ")} ${e.city ?? ""}`.includes(q)))
-    .sort((a, b) => b.avg - a.avg);
+    .sort((a, b) => sort === "avg" ? b.avg - a.avg || b.count - a.count : b.years_exp - a.years_exp);
   if (reqFor !== undefined) return <ServiceRequest eng={reqFor} onClose={() => setReqFor(undefined)} />;
   return (
     <div className="space-y-3">
       <div className="relative"><Search className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" /><input className={`${inp} pr-9`} placeholder="ابحث باسم أو مهارة" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-      <div className="grid grid-cols-3 gap-2">
-        <select className={inp} value={sp} onChange={(e) => setSp(e.target.value)}><option value="">كل التخصصات</option>{SPECIALTIES.map((x) => <option key={x}>{x}</option>)}</select>
-        <select className={inp} value={gov} onChange={(e) => setGov(e.target.value)}><option value="">كل المحافظات</option>{GOVERNORATES.map((x) => <option key={x}>{x}</option>)}</select>
-        <select className={inp} value={svc} onChange={(e) => setSvc(e.target.value)}><option value="">كل الخدمات</option>{ALL_SERVICES.map((x) => <option key={x}>{x}</option>)}</select>
+      <div className="flex gap-2 overflow-x-auto pb-1 [&>select]:w-auto [&>select]:max-w-[9rem] [&>select]:shrink-0 [&>select]:text-xs">
+        <SlidersHorizontal className="mt-2.5 h-4 w-4 shrink-0 text-muted-foreground" />
+        <select className={`${chip(!!sp)} appearance-none`} value={sp} onChange={(e) => setSp(e.target.value)} aria-label="التخصص"><option value="">كل التخصصات</option>{SPECIALTIES.map((x) => <option key={x}>{x}</option>)}</select>
+        <select className={`${chip(!!gov)} appearance-none`} value={gov} onChange={(e) => setGov(e.target.value)} aria-label="المحافظة"><option value="">كل المحافظات</option>{GOVERNORATES.map((x) => <option key={x}>{x}</option>)}</select>
+        <select className={`${chip(!!svc)} appearance-none`} value={svc} onChange={(e) => setSvc(e.target.value)} aria-label="الخدمة"><option value="">كل الخدمات</option>{ALL_SERVICES.map((x) => <option key={x}>{x}</option>)}</select>
       </div>
-      <button className="w-full rounded-xl border border-dashed border-primary p-3 text-sm font-bold text-primary" onClick={() => setReqFor(null)}>اطلب خدمة هندسية ودع الإدارة تختار المهندس</button>
+      <button className="flex w-full items-center gap-3 rounded-2xl bg-primary/10 p-3 text-right text-sm font-bold text-primary" onClick={() => setReqFor(null)}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Briefcase className="h-4 w-4" /></span>
+        <span className="min-w-0 flex-1">اطلب خدمة هندسية ودع الإدارة تختار المهندس</span><ChevronLeft className="h-4 w-4 shrink-0" /></button>
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>{shown.length} مهندس</span>
+        <div className="flex gap-1">{([["avg", "الأعلى تقييماً"], ["exp", "الأكثر خبرة"]] as const).map(([k, l]) => <button key={k} className={chip(sort === k)} onClick={() => setSort(k)}>{l}</button>)}</div>
+      </div>
       {isLoading && <p className="text-center text-sm text-muted-foreground">جارٍ التحميل...</p>}
       {!isLoading && !shown.length && <p className="rounded-xl bg-card p-6 text-center text-sm text-muted-foreground">لا يوجد مهندسون معتمدون مطابقون بعد.</p>}
-      {shown.map((e) => <button key={e.id} onClick={() => setOpen(e.id)} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-right">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {shown.map((e) => <button key={e.id} onClick={() => setOpen(e.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card p-3 text-right shadow-xs transition-colors hover:border-primary/50">
         <Avatar url={e.photo_url} name={e.name} />
-        <div className="min-w-0 flex-1"><p className="truncate font-bold">{e.name}</p><p className="text-xs text-muted-foreground">{e.specialty} · {e.years_exp} سنوات خبرة</p>
-          <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{[e.governorate, e.city].filter(Boolean).join(" - ")}</p>
-          <p className="flex items-center gap-1 text-xs"><Stars v={e.avg} size={3} /> <span className="text-muted-foreground">({e.count})</span></p></div>
+        <div className="min-w-0 space-y-1">
+          <p className="flex items-center gap-1 font-bold"><span className="truncate">{e.name}</span><BadgeCheck className="h-4 w-4 shrink-0 text-primary" aria-label="معتمد" /></p>
+          <span className="inline-block max-w-full truncate rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{e.specialty}</span>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+            {e.governorate && <span className="inline-flex items-center gap-0.5"><MapPin className="h-3 w-3" />{e.governorate}</span>}
+            <span className="inline-flex items-center gap-0.5"><Briefcase className="h-3 w-3" />{e.years_exp} سنوات</span>
+            <span className="inline-flex items-center gap-0.5"><Star className="h-3 w-3 fill-primary text-primary" />{e.avg ? e.avg.toFixed(1) : "جديد"}{e.count > 0 && ` (${e.count})`}</span>
+          </p>
+          {e.services.length > 0 && <div className="flex flex-wrap gap-1">{e.services.slice(0, 3).map((x) => <span key={x} className="max-w-[9rem] truncate rounded-full bg-muted px-1.5 py-0.5 text-[10px]">{x}</span>)}{e.services.length > 3 && <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">+{e.services.length - 3}</span>}</div>}
+        </div>
         <ChevronLeft className="h-4 w-4 text-muted-foreground" /></button>)}
+      </div>
       {open && <Profile id={open} onClose={() => setOpen(null)} onRequest={(e) => { setOpen(null); setReqFor(e); }} />}
     </div>
   );
 }
-function Avatar({ url, name }: { url: string | null; name: string }) {
-  return url ? <img src={url} alt={name} className="h-14 w-14 shrink-0 rounded-full object-cover" /> : <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-ink text-lg font-bold text-ink-foreground">{name.slice(0, 1)}</div>;
+function Avatar({ url, name, lg }: { url: string | null; name: string; lg?: boolean }) {
+  const [bad, setBad] = useState(false);
+  const sz = lg ? "h-[72px] w-[72px]" : "h-12 w-12";
+  return url && !bad
+    ? <img src={url} alt={name} onError={() => setBad(true)} className={`${sz} shrink-0 rounded-full object-cover ring-2 ring-primary/30`} />
+    : <div className={`${sz} flex shrink-0 items-center justify-center rounded-full bg-ink p-2 ring-2 ring-primary/30`}><img src={logoWhite} alt="ACTES" className="w-full object-contain" /></div>;
+}
+function Sec({ icon, t, children }: { icon: ReactNode; t: string; children: ReactNode }) {
+  return <div className="space-y-1.5 rounded-2xl border border-border bg-card p-3"><p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">{icon}{t}</p>{children}</div>;
 }
 function Tags({ t, xs }: { t: string; xs: string[] }) {
   if (!xs.length) return null;
-  return <div className="space-y-1"><p className="text-xs font-bold text-muted-foreground">{t}</p><div className="flex flex-wrap gap-1">{xs.map((x) => <span key={x} className="rounded-full bg-muted px-2 py-0.5 text-xs">{x}</span>)}</div></div>;
+  return <Sec icon={<Wrench className="h-3.5 w-3.5" />} t={t}><div className="flex flex-wrap gap-1">{xs.map((x) => <span key={x} className="rounded-full bg-muted px-2 py-0.5 text-xs">{x}</span>)}</div></Sec>;
 }
 function Profile({ id, onClose, onRequest }: { id: string; onClose: () => void; onRequest: (e: Eng) => void }) {
   const get = useServerFn(actsGetEngineer);
@@ -243,17 +267,18 @@ function Profile({ id, onClose, onRequest }: { id: string; onClose: () => void; 
     <div className="fixed inset-0 z-30 overflow-y-auto bg-background" dir="rtl">
       <div className="sticky top-0 flex items-center justify-between bg-ink px-4 py-3 text-ink-foreground"><span className="font-bold">ملف المهندس</span><button onClick={onClose} aria-label="إغلاق"><X className="h-5 w-5" /></button></div>
       {!e ? <p className="p-6 text-center text-sm">جارٍ التحميل...</p> : <div className="mx-auto max-w-3xl space-y-4 p-4 pb-28">
-        <div className="flex items-center gap-3"><Avatar url={e.photo_url} name={e.name} /><div><p className="text-lg font-bold">{e.name}</p><p className="text-sm text-muted-foreground">{e.specialty}</p>
-          <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{[e.governorate, e.city].filter(Boolean).join(" - ")} · {e.years_exp} سنوات خبرة</p></div></div>
-        <div className="rounded-2xl border border-border bg-card p-3"><div className="flex items-center gap-2"><Stars v={avg} /><b>{avg.toFixed(1)}</b><span className="text-xs text-muted-foreground">({rv.length} تقييم)</span></div>
-          {rv.length > 0 && <div className="mt-2 grid grid-cols-2 gap-1 text-xs">{([["quality", "جودة العمل"], ["punctuality", "الالتزام بالمواعيد"], ["professionalism", "الاحترافية"], ["responsiveness", "سرعة الاستجابة"]] as const).map(([k, l]) => <span key={k}>{l}: <b>{sub(k).toFixed(1)}</b></span>)}</div>}</div>
-        {e.bio && <p className="text-sm">{e.bio}</p>}
-        {(e.university || e.qualifications) && <div className="text-sm"><p className="text-xs font-bold text-muted-foreground">المؤهلات</p><p>{[e.university, e.grad_year && `تخرج ${e.grad_year}`, e.qualifications].filter(Boolean).join(" · ")}</p></div>}
+        <div className="flex items-center gap-3"><Avatar url={e.photo_url} name={e.name} lg /><div className="min-w-0"><p className="flex items-center gap-1 text-lg font-bold"><span className="truncate">{e.name}</span><BadgeCheck className="h-5 w-5 shrink-0 text-primary" /></p>
+          <span className="inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{e.specialty}</span>
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{[e.governorate, e.city].filter(Boolean).join(" - ")}</p></div></div>
+        <div className="grid grid-cols-3 gap-2 text-center">{([[<Star key="s" className="mx-auto h-4 w-4 fill-primary text-primary" />, rv.length ? avg.toFixed(1) : "جديد", `${rv.length} تقييم`], [<Briefcase key="b" className="mx-auto h-4 w-4 text-primary" />, String(e.years_exp), "سنوات خبرة"], [<Images key="i" className="mx-auto h-4 w-4 text-primary" />, String(projects.length), "مشاريع"]] as const).map(([ic, v, l]) => <div key={l} className="rounded-2xl border border-border bg-card p-2">{ic}<p className="text-base font-bold">{v}</p><p className="text-[11px] text-muted-foreground">{l}</p></div>)}</div>
+        {rv.length > 0 && <Sec icon={<Star className="h-3.5 w-3.5" />} t="تفاصيل التقييم"><div className="space-y-1.5 text-xs">{([["quality", "جودة العمل"], ["punctuality", "الالتزام بالمواعيد"], ["professionalism", "الاحترافية"], ["responsiveness", "سرعة الاستجابة"]] as const).map(([k, l]) => <div key={k} className="grid grid-cols-[7rem_minmax(0,1fr)_2rem] items-center gap-2"><span>{l}</span><div className="h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(sub(k) / 5) * 100}%` }} /></div><b>{sub(k).toFixed(1)}</b></div>)}</div></Sec>}
+        {e.bio && <Sec icon={<UserRound className="h-3.5 w-3.5" />} t="نبذة"><p className="text-sm">{e.bio}</p></Sec>}
+        {(e.university || e.qualifications) && <Sec icon={<GraduationCap className="h-3.5 w-3.5" />} t="المؤهلات"><p className="text-sm">{[e.university, e.grad_year && `تخرج ${e.grad_year}`, e.qualifications].filter(Boolean).join(" · ")}</p></Sec>}
         <Tags t="المهارات" xs={e.skills} /><Tags t="البرامج والأدوات" xs={e.tools} /><Tags t="الخدمات" xs={e.services} />
-        {projects.length > 0 && <div className="space-y-2"><p className="text-xs font-bold text-muted-foreground">المشاريع والأعمال</p>
+        {projects.length > 0 && <div className="space-y-2"><p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground"><Images className="h-3.5 w-3.5" />المشاريع والأعمال</p>
           {projects.map((p, i) => <div key={i} className="rounded-xl border border-border bg-card p-3"><p className="font-bold">{p.title}</p><p className="text-xs text-muted-foreground">{p.desc}</p>
             {p.images.length > 0 && <div className="mt-2 flex gap-2 overflow-x-auto">{p.images.map((u) => <img key={u} src={u} alt={p.title} className="h-24 w-32 shrink-0 rounded-lg object-cover" />)}</div>}</div>)}</div>}
-        {rv.length > 0 && <div className="space-y-2"><p className="text-xs font-bold text-muted-foreground">آراء العملاء</p>
+        {rv.length > 0 && <div className="space-y-2"><p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground"><MessageSquare className="h-3.5 w-3.5" />آراء العملاء</p>
           {rv.map((r) => <div key={r.id} className="rounded-xl border border-border bg-card p-3 text-sm"><div className="flex items-center justify-between"><Stars v={r.rating} size={3} />
             <button className="text-[11px] text-muted-foreground underline" onClick={async () => { const reason = window.prompt("سبب الإبلاغ عن هذا التقييم"); if (reason && reason.trim().length >= 3) { await report({ data: { review_id: r.id, reason } }); alert("تم إرسال البلاغ للإدارة"); } }}>إبلاغ</button></div>
             {r.comment && <p className="mt-1">{r.comment}</p>}<p className="text-[11px] text-muted-foreground">{r.reviewer_name ?? "عميل"} · {new Date(r.created_at).toLocaleDateString("ar")}</p></div>)}</div>}
