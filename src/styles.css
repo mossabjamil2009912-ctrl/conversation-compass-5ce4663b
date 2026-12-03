@@ -312,17 +312,10 @@
   .actes-rise, .actes-pop, .actes-pulse { animation: none; }
 }
 
-/* Logo motion trials (temporary: pick one) */
-.logo-fx { position: relative; display: inline-block; overflow: hidden; }
-.logo-fx img { display: block; }
-.logo-fx-1::after { content: ""; position: absolute; inset: -20% auto -20% -60%; width: 40%; transform: skewX(-25deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .75), transparent); animation: logo-shimmer 8s ease-in-out infinite; pointer-events: none; }
-@keyframes logo-shimmer { 0% { left: -60%; } 15%, 100% { left: 130%; } }
-.logo-fx-2 img { animation: logo-glow 6s ease-in-out infinite; }
-@keyframes logo-glow { 0%, 72%, 100% { filter: none; } 86% { filter: brightness(1.2) drop-shadow(0 0 10px rgb(250 180 30 / .9)); } }
-.logo-fx-3 { overflow: visible; }
-.logo-fx-3::after { content: "✦"; position: absolute; top: -6px; left: 9%; font-size: 18px; line-height: 1; color: #fbbf24; text-shadow: 0 0 8px #fff; opacity: 0; animation: logo-glint 10s ease-in-out infinite; pointer-events: none; }
-@keyframes logo-glint { 0%, 94%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 97% { opacity: 1; transform: scale(1.2) rotate(90deg); } }
-.logo-fx-4 { overflow: visible; }
-.logo-fx-4 img { animation: logo-breathe 9s ease-in-out infinite; }
-@keyframes logo-breathe { 0%, 67%, 100% { transform: scale(1); filter: none; } 83% { transform: scale(1.03); filter: brightness(1.1); } }
-@media (prefers-reduced-motion: reduce) { .logo-fx img, .logo-fx::after { animation: none !important; } }
+/* ACTES logo motion: shimmer sweep + gentle breathing every 3s */
+.logo-fx { position: relative; display: inline-block; overflow: hidden; vertical-align: middle; }
+.logo-fx img { display: block; animation: logo-breathe 3s ease-in-out infinite; }
+.logo-fx::after, .actes-orb-shine::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%; transform: skewX(-25deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .7), transparent); animation: logo-shimmer 3s ease-in-out infinite; pointer-events: none; }
+@keyframes logo-shimmer { 0% { left: -60%; } 35%, 100% { left: 130%; } }
+@keyframes logo-breathe { 0%, 35%, 100% { transform: scale(1); filter: none; } 17% { transform: scale(1.03); filter: brightness(1.1); } }
+@media (prefers-reduced-motion: reduce) { .logo-fx img, .logo-fx::after, .actes-orb-shine::after { animation: none !important; } .logo-fx::after, .actes-orb-shine::after { display: none; } }

@@ -16,7 +16,6 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [holding, setHolding] = useState(false);
-  const [fx, setFx] = useState(1);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const WRONG = "تعذر الدخول؛ تحقق من كلمة المرور والاتصال";
   const submit = async (sec: CrmSection) => {
@@ -35,10 +34,7 @@ export function AccessLogin({ onOk }: { onOk: (mode: "user" | "admin", password:
     <FrontendRedirect />
     <div className="w-full max-w-sm space-y-6">
       <div className="flex flex-col items-center gap-3">
-        <span key={fx} className={`logo-fx logo-fx-${fx}`}><img src={logo} alt="ACTES أكتس" className="h-20 w-auto" /></span>
-        <div className="flex flex-wrap justify-center gap-1.5" aria-label="تجربة حركة الشعار">
-          {["لمعان شمسي", "توهج A", "بريق", "تنفس"].map((t, i) => <button key={t} type="button" onClick={() => setFx(i + 1)} aria-pressed={fx === i + 1} className={`rounded-full border px-3 py-1 text-xs ${fx === i + 1 ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{i + 1}. {t}</button>)}
-        </div>
+        <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-20 w-auto" /></span>
       </div>
       <div className="grid gap-3">
         {(['sales', 'service', 'user', 'admin'] as const).map((item) => {

@@ -68,7 +68,7 @@ function Acts() {
       <header className="relative overflow-hidden bg-ink px-4 pb-6 pt-5 text-ink-foreground">
         <div className="pointer-events-none absolute -top-10 left-[30%] h-48 w-1.5 rotate-[35deg] bg-primary" />
         <div className="relative mx-auto max-w-3xl">
-          <img src={logoWhite} alt="ACTES لأنظمة الطاقة وحلولها" className="h-12 w-auto" />
+          <span className="logo-fx"><img src={logoWhite} alt="ACTES لأنظمة الطاقة وحلولها" className="h-12 w-auto" /></span>
           <p className="mt-3 text-lg font-bold">منصة أكتس لأنظمة الطاقة وحلولها</p>
           <p className="text-xs opacity-70">Energy Systems & Solutions</p>
         </div>
@@ -246,7 +246,7 @@ function Avatar({ url, name, lg }: { url: string | null; name: string; lg?: bool
   const sz = lg ? "h-[72px] w-[72px]" : "h-12 w-12";
   return url && !bad
     ? <img src={url} alt={name} onError={() => setBad(true)} className={`${sz} shrink-0 rounded-full object-cover ring-2 ring-primary/30`} />
-    : <div className={`${sz} flex shrink-0 items-center justify-center rounded-full bg-ink p-2 ring-2 ring-primary/30`}><img src={logoWhite} alt="ACTES" className="w-full object-contain" /></div>;
+    : <div className={`${sz} flex shrink-0 items-center justify-center rounded-full bg-ink p-2 ring-2 ring-primary/30`}><span className="logo-fx w-full"><img src={logoWhite} alt="ACTES" className="w-full object-contain" /></span></div>;
 }
 function Sec({ icon, t, children }: { icon: ReactNode; t: string; children: ReactNode }) {
   return <div className="space-y-1.5 rounded-2xl border border-border bg-card p-3"><p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">{icon}{t}</p>{children}</div>;

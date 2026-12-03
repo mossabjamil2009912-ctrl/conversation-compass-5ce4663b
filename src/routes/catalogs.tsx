@@ -79,7 +79,7 @@ function Catalogs() {
             <Settings className="h-5 w-5" />
           </button>
         )}
-        <img src={logo} alt="ACTES" className="relative mx-auto h-12 w-auto rounded-xl bg-card p-1" />
+        <span className="logo-fx relative mx-auto !block w-fit rounded-xl"><img src={logo} alt="ACTES" className="relative h-12 w-auto rounded-xl bg-card p-1" /></span>
         <h1 className="relative mt-3 text-2xl font-bold">مكتبة الكتالوجات</h1>
         <p className="relative text-xs opacity-70">ابحث عن كتالوج المنتج أو اسأل المساعد الذكي</p>
       </header>

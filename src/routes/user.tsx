@@ -34,7 +34,7 @@ function UserPage() {
   return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen lg:overflow-hidden">
     <FrontendRedirect />
     <header className="flex shrink-0 items-center justify-center border-b border-border px-4 py-3">
-      <img src={logo} alt="ACTES أكتس" className="h-10 w-auto" />
+      <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-10 w-auto" /></span>
     </header>
     <div className="min-h-0 flex-1">
       {state === "ready" ? <QuoteBuilder pw="" userMode />

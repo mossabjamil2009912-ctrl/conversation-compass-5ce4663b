@@ -144,7 +144,7 @@ function Index() {
   if (mode === "user") return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen lg:overflow-hidden">
     <FrontendRedirect />
     <header className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
-      <img src={logo} alt="ACTES أكتس" className="h-10 w-auto" />
+      <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-10 w-auto" /></span>
       <Button variant="ghost" size="sm" onClick={onLogout}><LogOut />تسجيل الخروج</Button>
     </header>
     <div className="min-h-0 flex-1"><QuoteBuilder pw="" userMode /></div>
@@ -159,7 +159,7 @@ function Index() {
     <header className="flex items-center justify-between gap-2 border-b border-border p-3">
       <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={area ? () => setArea(null) : chooseSection}><ArrowRight /></Button>
       <h1 className="text-base font-bold">{area ? 'خدمة العملاء' : sectionLabels.service}</h1>
-      <img src={logo} alt="أكتس" className="h-9 w-auto" />
+      <span className="logo-fx"><img src={logo} alt="أكتس" className="h-9 w-auto" /></span>
     </header>
     {area === 'customer' ? <div className="min-h-0 flex-1"><CustomerExperience pw={pw} /></div> : <main className="mx-auto grid w-full max-w-md gap-3 p-6">
       {services.map(item => <Button key={item.key} variant="outline" className="h-16 justify-start" onClick={() => setArea(item.key)}><Headphones />{item.label}</Button>)}
@@ -367,7 +367,7 @@ function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogo
               aria-label={muted ? "تشغيل صوت التنبيه" : "كتم صوت التنبيه"} className="rounded-md p-1.5 hover:bg-ink-foreground/10">
               {muted ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
             </button>
-            <img src={logoWhite} alt="ACTES أكتس" className="h-9 w-auto shrink-0 md:h-10 lg:h-8" />
+            <span className="logo-fx"><img src={logoWhite} alt="ACTES أكتس" className="h-9 w-auto shrink-0 md:h-10 lg:h-8" /></span>
           </div>
         </div>
       </header>
@@ -459,7 +459,7 @@ function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogo
               <div className="relative flex aspect-[9/19] h-full flex-col items-center justify-center gap-3 overflow-hidden rounded-[2.6rem] border-[10px] border-phone bg-phone text-wa-muted shadow-2xl">
                 <div className="absolute left-1/2 top-1.5 h-5 w-24 -translate-x-1/2 rounded-full bg-background/10" />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-wa-text/10 via-transparent to-transparent" />
-                <img src={logoWhite} alt="" className="h-14 w-auto opacity-90" />
+                <span className="logo-fx"><img src={logoWhite} alt="" className="h-14 w-auto opacity-90" /></span>
                 <MessageCircle className="h-8 w-8 opacity-40" />
                 <span className="px-6 text-center text-xs opacity-60">اختر محادثة من القائمة لعرضها هنا</span>
               </div>
