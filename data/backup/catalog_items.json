@@ -1525,6 +1525,22 @@
   "auto_rules": []
  },
  {
+  "key": "pdf:bat_pylon_reef",
+  "kind": "datasheet",
+  "category": "batteries",
+  "category_title": null,
+  "name": "نظام تخزين بايلونتك ReefMagic",
+  "unit": null,
+  "price": null,
+  "label": "Pylontech_ReefMagic.pdf",
+  "pdf_url": "/datasheets/pylontech-reefmagic.pdf",
+  "specs": {},
+  "active": true,
+  "sort": 0,
+  "updated_at": "2026-11-25T19:12:30.360675+00:00",
+  "auto_rules": []
+ },
+ {
   "key": "RACK_M5_20",
   "kind": "item",
   "category": "racks",
@@ -1881,6 +1897,54 @@
   "active": true,
   "sort": 2,
   "updated_at": "2026-12-02T20:37:48.235+00:00",
+  "auto_rules": []
+ },
+ {
+  "key": "ITEM_MX0QLNRK",
+  "kind": "item",
+  "category": "install_accessories",
+  "category_title": "إكسسوارات تركيب",
+  "name": "اكسسوارات تركيب",
+  "unit": "حبة",
+  "price": 200,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 973,
+  "updated_at": "2026-11-29T03:59:31.078496+00:00",
+  "auto_rules": [
+   {
+    "per": 10,
+    "qty": 1,
+    "type": "all",
+    "match": "all",
+    "scope": "custom",
+    "inv_kw": [
+     50
+    ],
+    "bat_kwh": [],
+    "qty_mode": "accessories",
+    "panel_keys": [],
+    "panels_max": null,
+    "panels_min": null
+   }
+  ]
+ },
+ {
+  "key": "EXT_MOUNT_SH1",
+  "kind": "item",
+  "category": "panel_mounts",
+  "category_title": "قواعد الألواح",
+  "name": "قاعدة شلمانات ارتفاع 1 m",
+  "unit": "لوح",
+  "price": 20,
+  "label": null,
+  "pdf_url": null,
+  "specs": [],
+  "active": true,
+  "sort": 990,
+  "updated_at": "2026-11-29T23:36:02.068109+00:00",
   "auto_rules": []
  },
  {
@@ -2339,70 +2403,6 @@
   "active": true,
   "sort": 0,
   "updated_at": "2026-11-25T19:12:30.360675+00:00",
-  "auto_rules": []
- },
- {
-  "key": "pdf:bat_pylon_reef",
-  "kind": "datasheet",
-  "category": "batteries",
-  "category_title": null,
-  "name": "نظام تخزين بايلونتك ReefMagic",
-  "unit": null,
-  "price": null,
-  "label": "Pylontech_ReefMagic.pdf",
-  "pdf_url": "/datasheets/pylontech-reefmagic.pdf",
-  "specs": {},
-  "active": true,
-  "sort": 0,
-  "updated_at": "2026-11-25T19:12:30.360675+00:00",
-  "auto_rules": []
- },
- {
-  "key": "ITEM_MX0QLNRK",
-  "kind": "item",
-  "category": "install_accessories",
-  "category_title": "إكسسوارات تركيب",
-  "name": "اكسسوارات تركيب",
-  "unit": "حبة",
-  "price": 200,
-  "label": null,
-  "pdf_url": null,
-  "specs": [],
-  "active": true,
-  "sort": 973,
-  "updated_at": "2026-11-29T03:59:31.078496+00:00",
-  "auto_rules": [
-   {
-    "per": 10,
-    "qty": 1,
-    "type": "all",
-    "match": "all",
-    "scope": "custom",
-    "inv_kw": [
-     50
-    ],
-    "bat_kwh": [],
-    "qty_mode": "accessories",
-    "panel_keys": [],
-    "panels_max": null,
-    "panels_min": null
-   }
-  ]
- },
- {
-  "key": "EXT_MOUNT_SH1",
-  "kind": "item",
-  "category": "panel_mounts",
-  "category_title": "قواعد الألواح",
-  "name": "قاعدة شلمانات ارتفاع 1 m",
-  "unit": "لوح",
-  "price": 20,
-  "label": null,
-  "pdf_url": null,
-  "specs": [],
-  "active": true,
-  "sort": 990,
-  "updated_at": "2026-11-29T23:36:02.068109+00:00",
   "auto_rules": []
  },
  {
@@ -2946,6 +2946,38 @@
   "active": true,
   "sort": 961,
   "updated_at": "2026-11-12T18:36:09.415655+00:00",
+  "auto_rules": []
+ },
+ {
+  "key": "INV_DEYE_8K_1P",
+  "kind": "item",
+  "category": "inverters",
+  "category_title": "الإنفرترات",
+  "name": "إنفرتر دايا متصل غير متصل بالشبكة 8 كيلو سنجل فاز جهد منخفض",
+  "unit": "حبه",
+  "price": 1080,
+  "label": null,
+  "pdf_url": null,
+  "specs": [
+   "الموديل: SUN-8K-SG02LP1-EU-AM2-P",
+   "قدرة تحمل الانفرتر للدخل من الألواح (Wp): 12800 واط",
+   "الحد الأقصى لجهد الدائرة المفتوحة: 500 فولت",
+   "عدد المنظمات (MPPT): 2",
+   "الحد الأعلى لتيار الألواح لكل MPPT: 32 / 32 أمبير",
+   "مدى الفولتية لكل MPPT: 150~425 فولت",
+   "توافق البطاريات: ليثيوم أيون",
+   "فولتية البطاريات: 40-60 فولت",
+   "الحد الأقصى لتيار الشحن: 190 أمبير",
+   "عدد مداخل البطاريات: 1",
+   "الكفاءة: 97.6%",
+   "فولتية الخرج: 220/230 فولت",
+   "نطاق درجة حرارة التشغيل: -40~60 °C",
+   "نظام الحماية ضد الماء: IP65",
+   "ضمان المنتج من أي خلل مصنعي: 5 سنوات (حتى 10 سنوات حسب بلد التركيب)"
+  ],
+  "active": true,
+  "sort": 12,
+  "updated_at": "2026-12-02T20:37:46.701+00:00",
   "auto_rules": []
  },
  {
@@ -3635,38 +3667,6 @@
   "active": true,
   "sort": 16,
   "updated_at": "2026-12-02T20:37:47.11+00:00",
-  "auto_rules": []
- },
- {
-  "key": "INV_DEYE_8K_1P",
-  "kind": "item",
-  "category": "inverters",
-  "category_title": "الإنفرترات",
-  "name": "إنفرتر دايا متصل غير متصل بالشبكة 8 كيلو سنجل فاز جهد منخفض",
-  "unit": "حبه",
-  "price": 1080,
-  "label": null,
-  "pdf_url": null,
-  "specs": [
-   "الموديل: SUN-8K-SG02LP1-EU-AM2-P",
-   "قدرة تحمل الانفرتر للدخل من الألواح (Wp): 12800 واط",
-   "الحد الأقصى لجهد الدائرة المفتوحة: 500 فولت",
-   "عدد المنظمات (MPPT): 2",
-   "الحد الأعلى لتيار الألواح لكل MPPT: 32 / 32 أمبير",
-   "مدى الفولتية لكل MPPT: 150~425 فولت",
-   "توافق البطاريات: ليثيوم أيون",
-   "فولتية البطاريات: 40-60 فولت",
-   "الحد الأقصى لتيار الشحن: 190 أمبير",
-   "عدد مداخل البطاريات: 1",
-   "الكفاءة: 97.6%",
-   "فولتية الخرج: 220/230 فولت",
-   "نطاق درجة حرارة التشغيل: -40~60 °C",
-   "نظام الحماية ضد الماء: IP65",
-   "ضمان المنتج من أي خلل مصنعي: 5 سنوات (حتى 10 سنوات حسب بلد التركيب)"
-  ],
-  "active": true,
-  "sort": 12,
-  "updated_at": "2026-12-02T20:37:46.701+00:00",
   "auto_rules": []
  },
  {

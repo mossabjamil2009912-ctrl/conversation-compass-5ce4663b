@@ -89,7 +89,8 @@ export const joinLoad = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ phone: Phone }).parse(d))
   .handler(async ({ data }) => {
     const sb = await db();
-    const { data: row } = await sb.from("acts_engineers").select(COLS).eq("added_via", SELF).eq("phone", data.phone).eq("status", "pending").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const { data: row, error } = await sb.from("acts_engineers").select(COLS).eq("added_via", SELF).eq("phone", data.phone).eq("status", "pending").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw new Error("تعذر تحميل بيانات التسجيل، حاول مرة أخرى");
     return row ?? null;
   });
 

@@ -281,3 +281,33 @@
 /* خلفية شاشة المحادثة: نقشة تتكرر، وقابلة للنهار والليل */
 .chat-bg { background-image: url("./assets/actes-chat-bg.webp"); background-size: 420px 420px; background-repeat: repeat; }
 .dark .chat-bg { background-image: url("./assets/actes-chat-bg-dark.webp"); }
+
+/* دائرة المساعد: شعار أكتس يدور داخل الدائرة ويتلون باستمرار */
+@keyframes actes-orb-spin { to { transform: rotate(360deg); } }
+/* Discrete palette: red, black, white only (owner's rule). */
+@keyframes actes-orb-hue {
+  0%, 100% { filter: none; }
+  33% { filter: grayscale(1) brightness(0); }
+  66% { filter: brightness(0) invert(1) drop-shadow(0 0 1px rgb(0 0 0 / 0.7)); }
+}
+.actes-orb-logo { animation: actes-orb-spin 8s linear infinite, actes-orb-hue 5s steps(1, end) infinite; }
+.actes-orb-ring {
+  background: conic-gradient(from 0deg, var(--primary), #f59e0b, #22d3ee, var(--primary));
+  animation: actes-orb-spin 6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .actes-orb-logo { animation: none; }
+  .actes-orb-ring { animation: none; }
+}
+
+@keyframes actes-hold { from { width: 0%; } to { width: 100%; } }
+
+@keyframes actes-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes actes-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
+@keyframes actes-pulse { 50% { transform: scale(1.12); } }
+.actes-rise { animation: actes-rise .4s ease-out backwards; }
+.actes-pop { animation: actes-pop .45s ease-out both; }
+.actes-pulse { animation: actes-pulse 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .actes-rise, .actes-pop, .actes-pulse { animation: none; }
+}

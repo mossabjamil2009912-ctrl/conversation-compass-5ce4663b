@@ -12,3 +12,9 @@ export function isEmptyEngineer(d: EngDraft) {
 export function engineerStatusFor(via: "admin" | "adder" | "self"): "pending" | "approved" {
   return via === "admin" ? "approved" : "pending";
 }
+
+/** A new/obsolete local draft must never mask an existing registration or drop its update ID. */
+export function restoreEngineerForm<T extends { id: string | null }>(saved: T | null, draft: Partial<T> | null, empty: T): T {
+  if (saved) return draft?.id === saved.id ? { ...saved, ...draft, id: saved.id } : saved;
+  return { ...empty, ...draft, id: null };
+}

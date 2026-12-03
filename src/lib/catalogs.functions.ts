@@ -52,6 +52,22 @@ export const getCatalog = createServerFn({ method: "POST" })
     return { id: row.id, title: row.title, file_url: file?.signedUrl ?? null, download_url: dl?.signedUrl ?? null };
   });
 
+/** Assistant: "كتالوج سوليس 50" -> exactly one matching catalog (or a short reason). */
+export const findCatalogFile = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ text: z.string().max(500) }).parse(d))
+  .handler(async ({ data }) => {
+    const { parseCatalogRequest, pickCatalog } = await import("@/lib/catalog-pick");
+    const req = parseCatalogRequest(data.text);
+    if (!req) return null;
+    const { supabaseAdmin: sb } = await import("@/lib/db.server");
+    const { data: rows } = await sb.from("catalogs").select("id,title,keywords,created_at,file_path");
+    const r = pickCatalog(rows ?? [], req.brand, req.kw);
+    if (r.kind !== "one") return { kind: r.kind, kw: req.kw, options: r.options } as const;
+    const row = (rows ?? []).find((x) => x.id === r.cat.id)!;
+    const { data: file } = await sb.storage.from(BUCKET).createSignedUrl(row.file_path, 60 * 60);
+    return { kind: "one", kw: req.kw, options: [], id: row.id, title: row.title, url: file?.signedUrl ?? null } as const;
+  });
+
 /* ---------- Staff management (CRM dashboard password) ---------- */
 
 export const catalogUploadUrls = createServerFn({ method: "POST" })

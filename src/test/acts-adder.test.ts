@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEmptyEngineer, engineerStatusFor } from "@/lib/acts-adder";
+import { isEmptyEngineer, engineerStatusFor, restoreEngineerForm } from "@/lib/acts-adder";
 
 describe("engineer add link", () => {
   it("refuses a completely empty engineer", () => {
@@ -17,5 +17,19 @@ describe("engineer status by source", () => {
   it("join link and add link wait for review", () => {
     expect(engineerStatusFor("self")).toBe("pending");
     expect(engineerStatusFor("adder")).toBe("pending");
+  });
+});
+
+describe("returning engineer registration", () => {
+  const empty = { id: null as string | null, phone: "777123456", name: "", services: [] as string[] };
+  const saved = { id: "saved-registration", phone: "777123456", name: "مهندس مسجل", services: ["تركيب"] };
+  it("restores the previously saved fields even when a blank local draft already exists", () => {
+    expect(restoreEngineerForm(saved, empty, empty)).toEqual(saved);
+  });
+  it("keeps additions to the same registration and its update ID", () => {
+    expect(restoreEngineerForm(saved, { id: saved.id, services: ["تركيب", "صيانة"] }, empty)).toEqual({ ...saved, services: ["تركيب", "صيانة"] });
+  });
+  it("ignores a draft belonging to a different registration", () => {
+    expect(restoreEngineerForm(saved, { id: "other", name: "مسودة قديمة" }, empty)).toEqual(saved);
   });
 });

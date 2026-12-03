@@ -5,6 +5,9 @@ import { HtmlZoomView } from "@/components/HtmlZoomView";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { prepareStudySms, sendStudySms } from "@/lib/study-sms.functions";
+import { normalizeYemeniPhone } from "@/lib/study-sms";
+import { createCustomerOrder } from "@/lib/customer-link.functions";
+import { BUY_TEXT, PAY_METHODS, type PayMethod } from "@/lib/customer-buy";
 import { useServerFn } from "@tanstack/react-start";
 import type React from "react";
 import { X, Sun, Moon, RotateCw, FolderOpen } from "lucide-react";
@@ -57,7 +60,7 @@ async function runSms(phone: string, customer: string, file: () => Promise<Uint8
   } catch { toast.error("تعذر إرسال الرسالة النصية، يمكنك تحميل الملف من زر «ملف المنظومة»", { duration: 4000, position: "top-center" }); }
 }
 
-export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf, smsPhone, gate }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined; smsPhone?: string | null | undefined; gate?: React.ReactNode }) {
+export function UserReports({ lines, total, dailyKwh, loads, city, customer, quotePdf, smsPhone, gate, customerMode = false, ensureQuote, presetName = "", pw = "" }: { pw?: string; customerMode?: boolean; ensureQuote?: ((name: string) => Promise<string>) | undefined; presetName?: string; lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string; quotePdf?: (() => Promise<Uint8Array>) | undefined; smsPhone?: string | null | undefined; gate?: React.ReactNode }) {
   const siteFn = useServerFn(getStudySite);
   const spec = specFromLines(lines);
   const items = itemsFromLines(lines);
@@ -196,9 +199,9 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
     return sysCache.p;
   };
   // Prebuild as soon as the phone screen (or results) shows, so the SMS goes out fast.
-  useEffect(() => { if (spec) void getSys().catch(() => {}); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (spec && !customerMode) void getSys().catch(() => {}); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!smsPhone || !spec || smsSent.phone === smsPhone) return;
+    if (customerMode || !smsPhone || !spec || smsSent.phone === smsPhone) return;
     smsSent.phone = smsPhone;
     toast("سيصلك ملف المنظومة إلى جوالك خلال لحظات...", { duration: 3000, position: "top-center" });
     void runSms(smsPhone, who, getSys);
@@ -208,6 +211,12 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
   useBackLayer(view !== null, close);
 
   if (gate) return <>{gate}</>;
+  if (customerMode) return <CustomerStudies hasSpec={!!spec} pw={pw} big={big} phone={smsPhone ?? ""} customer={who} presetName={presetName || customer} ensureQuote={ensureQuote}
+    build={async (kind) => {
+      if (kind === "pvsyst") return pvBytes(15, "s", 5);
+      if (kind === "sld") { const { buildSld } = await import("@/lib/sld-pdf"); return buildSld(who, spec!, new Date(), items, { theme: "light", orientation: "portrait" }); }
+      const { htmlPagesToPdf } = await import("@/lib/html-pdf"); return htmlPagesToPdf(await feasHtml(who, 1.1, 12, 100));
+    }} />;
   if (!spec) return null;
   return <>
     <button type="button" onClick={() => setDlg("pv")} className={big}>دراسة PVsyst</button>
@@ -264,4 +273,92 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer, quo
       </div>
     </div>}
   </>;
+}
+
+/** Customer link: a study/diagram is requested with a phone number, built here, and texted 3 minutes later; plus «متابعة الشراء». */
+type CustKind = "pvsyst" | "sld" | "feas";
+const CUST_STUDIES: { k: CustKind; t: string }[] = [{ k: "pvsyst", t: "دراسة PVsyst" }, { k: "sld", t: "مخطط SLD" }, { k: "feas", t: "دراسة الجدوى الاقتصادية" }];
+async function requestStudy(phone: string, customer: string, kind: CustKind, build: () => Promise<Uint8Array>) {
+  const prep = await prepareStudySms({ data: { phone, customer, kind, delayed: true } });
+  if (prep.skipped) return;
+  const bin = await build();
+  for (const sl of prep.slots) {
+    const { error } = await supabase.storage.from("study-files").uploadToSignedUrl(sl.path, sl.token, pdfBlob(bin), { contentType: "application/pdf" });
+    if (error) throw error;
+  }
+}
+function CustomerStudies({ hasSpec, pw, big, phone: phone0, customer, presetName, build, ensureQuote }: { hasSpec: boolean; pw: string; big: string; phone: string; customer: string; presetName: string; build: (k: CustKind) => Promise<Uint8Array>; ensureQuote?: ((name: string) => Promise<string>) | undefined }) {
+  const [open, setOpen] = useState<CustKind | null>(null);
+  const [phone, setPhone] = useState(phone0);
+  const [bad, setBad] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [buy, setBuy] = useState(false);
+  const close = () => { setOpen(null); setSent(false); setBad(false); };
+  useBackLayer(open !== null, close);
+  const send = () => {
+    const p = normalizeYemeniPhone(phone); if (!p || !open) { setBad(true); return; }
+    const kind = open;
+    setSent(true);
+    void requestStudy(p, customer, kind, () => build(kind)).catch(() => toast.error("تعذر تسجيل الطلب، حاول مجدداً", { duration: 4000, position: "top-center" }));
+  };
+  const title = CUST_STUDIES.find((x) => x.k === open)?.t ?? "";
+  return <>
+    {hasSpec && CUST_STUDIES.map(({ k, t }) => <button key={k} type="button" onClick={() => setOpen(k)} className={big}>{t}</button>)}
+    <button type="button" onClick={() => setBuy(true)} className={`${big} border-primary bg-primary/10 text-primary`}>متابعة الشراء</button>
+    {buy && <CustomerBuy pw={pw} phone0={phone} presetName={presetName} ensureQuote={ensureQuote} onClose={() => setBuy(false)} />}
+    {open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={close}>
+      <form role="dialog" aria-label={title} onSubmit={(e) => { e.preventDefault(); send(); }} className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-5 text-center shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <b className="text-base">{title}</b>
+        {sent ? <>
+          <p className="text-sm leading-7">شكراً لثقتكم بأكتس. يقوم مهندس أكتس الآن بإعداد الدراسة الخاصة بمنظومتكم، وسيتم إرسالها إليكم برسالة نصية (SMS) خلال 3 دقائق تقريباً.</p>
+          <button type="button" onClick={close} className="rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground">حسناً</button>
+        </> : <>
+          <div className="text-sm font-bold">أدخل رقم جوالك ليصلك الطلب برسالة نصية</div>
+          <input dir="ltr" inputMode="tel" autoFocus value={phone} onChange={(e) => { setPhone(e.target.value); setBad(false); }} placeholder="77xxxxxxx" aria-label="رقم الجوال" className="h-12 rounded-xl border bg-background px-3 text-center text-lg font-bold tracking-wider" />
+          {bad && <p className="text-xs font-semibold text-destructive">أدخل رقماً يمنياً صحيحاً من 9 أرقام يبدأ بـ 77 أو 78 أو 73 أو 71 أو 70</p>}
+          <button type="submit" className="rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground">إرسال الطلب</button>
+        </>}
+      </form>
+    </div>}
+  </>;
+}
+
+/** «متابعة الشراء»: invoice name → payment method → network/wallet name → phone → confirmation (bot steps). */
+function CustomerBuy({ pw, phone0, presetName, ensureQuote, onClose }: { pw: string; phone0: string; presetName: string; ensureQuote?: ((name: string) => Promise<string>) | undefined; onClose: () => void }) {
+  const order = useServerFn(createCustomerOrder);
+  const [step, setStep] = useState<"name" | "pay" | "detail" | "phone" | "done">("name");
+  const [name, setName] = useState(presetName); const [method, setMethod] = useState<PayMethod | null>(null);
+  const [detail, setDetail] = useState(""); const [phone, setPhone] = useState(phone0);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  const back = () => { setErr(null); if (step === "pay") setStep("name"); else if (step === "detail") setStep("pay"); else if (step === "phone") setStep(method === "cod" ? "pay" : "detail"); else onClose(); };
+  useBackLayer(true, () => { if (!busy) { if (step === "name" || step === "done") onClose(); else back(); } });
+  const submit = async () => {
+    const p = normalizeYemeniPhone(phone); if (!p) { setErr("أدخل رقماً يمنياً صحيحاً"); return; }
+    if (!ensureQuote || !method) return;
+    setBusy(true); setErr(null);
+    try {
+      const quote_id = await ensureQuote(name.trim());
+      await order({ data: { pw, quote_id, name: name.trim(), method, detail, phone: p } });
+      setStep("done");
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const inp = "h-12 rounded-xl border bg-background px-3 text-center text-base font-bold";
+  const primary = "rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-50";
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => !busy && onClose()}>
+    <form role="dialog" aria-label="متابعة الشراء" onClick={(e) => e.stopPropagation()} onSubmit={(e) => {
+      e.preventDefault(); setErr(null);
+      if (step === "name") { if (name.trim().length < 2) return setErr("اكتب الاسم"); setStep("pay"); }
+      else if (step === "detail") { if (detail.trim().length < 2) return setErr("اكتب الاسم المطلوب"); setStep("phone"); }
+      else if (step === "phone") void submit();
+    }} className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-5 text-center shadow-xl">
+      <div className="flex items-center justify-between"><b className="text-base">{step === "pay" ? "اتمام الشراء" : step === "detail" ? (method === "wallet" ? "المحافظ الإلكترونية" : "حوالات الشبكات المحلية") : step === "done" ? "تأكيد الطلب" : "متابعة الشراء"}</b><button type="button" aria-label="إغلاق" onClick={onClose}><X className="h-4 w-4" /></button></div>
+      {step === "name" && <><p className="text-sm leading-7">{BUY_TEXT.name}</p><input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم العميل" aria-label="اسم العميل" className={inp} /><button type="submit" className={primary}>متابعة</button></>}
+      {step === "pay" && <><p className="text-sm leading-7">{BUY_TEXT.pay}</p>{PAY_METHODS.map((m) => <button key={m.k} type="button" onClick={() => { setMethod(m.k); setDetail(""); setStep(m.k === "cod" ? "phone" : "detail"); }} className="rounded-xl border py-3 text-sm font-bold">{m.label}</button>)}</>}
+      {step === "detail" && <><p className="text-sm leading-7">{method === "wallet" ? BUY_TEXT.wallet : BUY_TEXT.network}</p><input autoFocus value={detail} onChange={(e) => setDetail(e.target.value)} aria-label={method === "wallet" ? "اسم المحفظة" : "اسم الشبكة"} className={inp} /><button type="submit" className={primary}>متابعة</button></>}
+      {step === "phone" && <><p className="text-sm leading-7">{BUY_TEXT.phone}</p><input dir="ltr" inputMode="tel" autoFocus value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="77xxxxxxx" aria-label="رقم الجوال" className={`${inp} tracking-wider`} /><button type="submit" disabled={busy} className={primary}>{busy ? "جارٍ الإرسال..." : "تأكيد الطلب"}</button></>}
+      {step === "done" && <><p className="text-sm leading-7">{BUY_TEXT.done}</p><button type="button" onClick={onClose} className={primary}>حسناً</button></>}
+      {err && <p className="text-xs font-semibold text-destructive">{err}</p>}
+      {step !== "name" && step !== "done" && <button type="button" onClick={back} className="rounded-xl border py-2 text-sm font-bold">العودة خطوة</button>}
+    </form>
+  </div>;
 }

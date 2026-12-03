@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActsRouteImport } from './routes/acts'
 import { Route as CatalogsRouteImport } from './routes/catalogs'
+import { Route as CustomerRouteImport } from './routes/customer'
 import { Route as UserRouteImport } from './routes/user'
 import { Route as ActsAddRouteImport } from './routes/acts_.add'
 import { Route as ActsJoinRouteImport } from './routes/acts_.join'
@@ -33,9 +34,11 @@ import { Route as ApiPublicCatalogAssistantRouteImport } from './routes/api/publ
 import { Route as ApiPublicCatalogCoverRouteImport } from './routes/api/public/catalog-cover'
 import { Route as ApiPublicCatalogFixQuestionRouteImport } from './routes/api/public/catalog-fix-question'
 import { Route as ApiPublicCrmMediaRouteImport } from './routes/api/public/crm-media'
+import { Route as ApiPublicCustomerLinkRouteImport } from './routes/api/public/customer-link'
 import { Route as ApiPublicDesktopAppRouteImport } from './routes/api/public/desktop-app'
 import { Route as ApiPublicHeaderImageRouteImport } from './routes/api/public/header-image'
 import { Route as ApiPublicJobsGithubBackupRouteImport } from './routes/api/public/jobs/github-backup'
+import { Route as ApiPublicJobsStudySmsRouteImport } from './routes/api/public/jobs/study-sms'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,6 +53,11 @@ const ActsRoute = ActsRouteImport.update({
 const CatalogsRoute = CatalogsRouteImport.update({
   id: '/catalogs',
   path: '/catalogs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomerRoute = CustomerRouteImport.update({
+  id: '/customer',
+  path: '/customer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UserRoute = UserRouteImport.update({
@@ -160,6 +168,11 @@ const ApiPublicCrmMediaRoute = ApiPublicCrmMediaRouteImport.update({
   path: '/api/public/crm-media',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCustomerLinkRoute = ApiPublicCustomerLinkRouteImport.update({
+  id: '/api/public/customer-link',
+  path: '/api/public/customer-link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDesktopAppRoute = ApiPublicDesktopAppRouteImport.update({
   id: '/api/public/desktop-app',
   path: '/api/public/desktop-app',
@@ -176,11 +189,17 @@ const ApiPublicJobsGithubBackupRoute =
     path: '/api/public/jobs/github-backup',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsStudySmsRoute = ApiPublicJobsStudySmsRouteImport.update({
+  id: '/api/public/jobs/study-sms',
+  path: '/api/public/jobs/study-sms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acts': typeof ActsRouteWithChildren
   '/catalogs': typeof CatalogsRoute
+  '/customer': typeof CustomerRoute
   '/user': typeof UserRoute
   '/acts/add': typeof ActsAddRoute
   '/acts/join': typeof ActsJoinRoute
@@ -202,14 +221,17 @@ export interface FileRoutesByFullPath {
   '/api/public/catalog-cover': typeof ApiPublicCatalogCoverRoute
   '/api/public/catalog-fix-question': typeof ApiPublicCatalogFixQuestionRoute
   '/api/public/crm-media': typeof ApiPublicCrmMediaRoute
+  '/api/public/customer-link': typeof ApiPublicCustomerLinkRoute
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
+  '/api/public/jobs/study-sms': typeof ApiPublicJobsStudySmsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acts': typeof ActsRouteWithChildren
   '/catalogs': typeof CatalogsRoute
+  '/customer': typeof CustomerRoute
   '/user': typeof UserRoute
   '/acts/add': typeof ActsAddRoute
   '/acts/join': typeof ActsJoinRoute
@@ -231,15 +253,18 @@ export interface FileRoutesByTo {
   '/api/public/catalog-cover': typeof ApiPublicCatalogCoverRoute
   '/api/public/catalog-fix-question': typeof ApiPublicCatalogFixQuestionRoute
   '/api/public/crm-media': typeof ApiPublicCrmMediaRoute
+  '/api/public/customer-link': typeof ApiPublicCustomerLinkRoute
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
+  '/api/public/jobs/study-sms': typeof ApiPublicJobsStudySmsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/acts': typeof ActsRouteWithChildren
   '/catalogs': typeof CatalogsRoute
+  '/customer': typeof CustomerRoute
   '/user': typeof UserRoute
   '/acts_/add': typeof ActsAddRoute
   '/acts_/join': typeof ActsJoinRoute
@@ -261,9 +286,11 @@ export interface FileRoutesById {
   '/api/public/catalog-cover': typeof ApiPublicCatalogCoverRoute
   '/api/public/catalog-fix-question': typeof ApiPublicCatalogFixQuestionRoute
   '/api/public/crm-media': typeof ApiPublicCrmMediaRoute
+  '/api/public/customer-link': typeof ApiPublicCustomerLinkRoute
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
+  '/api/public/jobs/study-sms': typeof ApiPublicJobsStudySmsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -271,6 +298,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acts'
     | '/catalogs'
+    | '/customer'
     | '/user'
     | '/acts/add'
     | '/acts/join'
@@ -292,14 +320,17 @@ export interface FileRouteTypes {
     | '/api/public/catalog-cover'
     | '/api/public/catalog-fix-question'
     | '/api/public/crm-media'
+    | '/api/public/customer-link'
     | '/api/public/desktop-app'
     | '/api/public/header-image'
     | '/api/public/jobs/github-backup'
+    | '/api/public/jobs/study-sms'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/acts'
     | '/catalogs'
+    | '/customer'
     | '/user'
     | '/acts/add'
     | '/acts/join'
@@ -321,14 +352,17 @@ export interface FileRouteTypes {
     | '/api/public/catalog-cover'
     | '/api/public/catalog-fix-question'
     | '/api/public/crm-media'
+    | '/api/public/customer-link'
     | '/api/public/desktop-app'
     | '/api/public/header-image'
     | '/api/public/jobs/github-backup'
+    | '/api/public/jobs/study-sms'
   id:
     | '__root__'
     | '/'
     | '/acts'
     | '/catalogs'
+    | '/customer'
     | '/user'
     | '/acts_/add'
     | '/acts_/join'
@@ -350,15 +384,18 @@ export interface FileRouteTypes {
     | '/api/public/catalog-cover'
     | '/api/public/catalog-fix-question'
     | '/api/public/crm-media'
+    | '/api/public/customer-link'
     | '/api/public/desktop-app'
     | '/api/public/header-image'
     | '/api/public/jobs/github-backup'
+    | '/api/public/jobs/study-sms'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActsRoute: typeof ActsRouteWithChildren
   CatalogsRoute: typeof CatalogsRoute
+  CustomerRoute: typeof CustomerRoute
   UserRoute: typeof UserRoute
   ActsAddRoute: typeof ActsAddRoute
   ActsJoinRoute: typeof ActsJoinRoute
@@ -379,9 +416,11 @@ export interface RootRouteChildren {
   ApiPublicCatalogCoverRoute: typeof ApiPublicCatalogCoverRoute
   ApiPublicCatalogFixQuestionRoute: typeof ApiPublicCatalogFixQuestionRoute
   ApiPublicCrmMediaRoute: typeof ApiPublicCrmMediaRoute
+  ApiPublicCustomerLinkRoute: typeof ApiPublicCustomerLinkRoute
   ApiPublicDesktopAppRoute: typeof ApiPublicDesktopAppRoute
   ApiPublicHeaderImageRoute: typeof ApiPublicHeaderImageRoute
   ApiPublicJobsGithubBackupRoute: typeof ApiPublicJobsGithubBackupRoute
+  ApiPublicJobsStudySmsRoute: typeof ApiPublicJobsStudySmsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -405,6 +444,13 @@ declare module '@tanstack/react-router' {
       path: '/catalogs'
       fullPath: '/catalogs'
       preLoaderRoute: typeof CatalogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/customer': {
+      id: '/customer'
+      path: '/customer'
+      fullPath: '/customer'
+      preLoaderRoute: typeof CustomerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/user': {
@@ -554,6 +600,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCrmMediaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/customer-link': {
+      id: '/api/public/customer-link'
+      path: '/api/public/customer-link'
+      fullPath: '/api/public/customer-link'
+      preLoaderRoute: typeof ApiPublicCustomerLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/desktop-app': {
       id: '/api/public/desktop-app'
       path: '/api/public/desktop-app'
@@ -575,6 +628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsGithubBackupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/study-sms': {
+      id: '/api/public/jobs/study-sms'
+      path: '/api/public/jobs/study-sms'
+      fullPath: '/api/public/jobs/study-sms'
+      preLoaderRoute: typeof ApiPublicJobsStudySmsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -592,6 +652,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActsRoute: ActsRouteWithChildren,
   CatalogsRoute: CatalogsRoute,
+  CustomerRoute: CustomerRoute,
   UserRoute: UserRoute,
   ActsAddRoute: ActsAddRoute,
   ActsJoinRoute: ActsJoinRoute,
@@ -612,9 +673,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCatalogCoverRoute: ApiPublicCatalogCoverRoute,
   ApiPublicCatalogFixQuestionRoute: ApiPublicCatalogFixQuestionRoute,
   ApiPublicCrmMediaRoute: ApiPublicCrmMediaRoute,
+  ApiPublicCustomerLinkRoute: ApiPublicCustomerLinkRoute,
   ApiPublicDesktopAppRoute: ApiPublicDesktopAppRoute,
   ApiPublicHeaderImageRoute: ApiPublicHeaderImageRoute,
   ApiPublicJobsGithubBackupRoute: ApiPublicJobsGithubBackupRoute,
+  ApiPublicJobsStudySmsRoute: ApiPublicJobsStudySmsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

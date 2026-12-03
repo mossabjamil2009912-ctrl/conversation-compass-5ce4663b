@@ -22,3 +22,19 @@
 
 - [x] Send study SMS link only after the system PDF is verified ready
 - [x] Short link opens the file directly with a top download button
+- [x] Restore existing engineer registration before saving local drafts; verified existing data and create → edit → save → fresh-browser return (one row, temporary row removed).
+- [x] Rule audit: returning with the same phone restores the existing pending self-registration and saves changes to that row. Read phone entry, draft restoration, project/service editors, submit, success-screen edit, re-entry, joinLoad/joinSave/saveRow, private adder and dashboard shared form; no other registration restore path or background/database restore function exists. Kept existing permissions and settled records unchanged.
+
+- [x] Reconnect GitHub API in the new workspace (verified HTTP 200)
+- [x] Reconnect n8n in the new workspace (verified HTTP 200)
+- [x] Customer link /customer with visibility control (code 123), formal studies message, bot phone token (hide/show verified)
+- [x] Link GitHub API after the latest workspace move.
+- [x] Link n8n after the latest workspace move.
+- [x] Reorganize CRM into sales, service/support and system administrator; move customer visibility settings to administrator, remove reports, keep maintenance empty; verified live login, CRM data and settings save/reload.
+- [x] Re-link GitHub API and n8n after the workspace move; verified account profile (HTTP 200) and workflow listing (HTTP 200).
+
+- [x] Replace the CRM engineer platform with an approved-engineer portal, registration requests, and compact join/add links; verified live profiles, pending lists, return, copy, registration/add entry and mobile/desktop layouts; 15 tests passed.
+- [x] Assistant small window + one matching catalog (open/zoom inside, download)
+- [x] Re-linked GitHub and n8n after workspace move (Dec 3)
+
+- [x] Put user path as a first-screen entry above system administrator; remove the login heading and forget-device button

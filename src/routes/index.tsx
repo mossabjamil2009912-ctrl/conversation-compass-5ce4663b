@@ -1,9 +1,9 @@
-import { FloatingAppWindow } from "@/components/FloatingAppWindow";
 import { createFileRoute } from "@tanstack/react-router";
 import { FrontendRedirect } from "@/components/FrontendRedirect";
 import { ConnectionSettings } from "@/components/ConnectionSettings";
 import { FlowPinGate } from "@/components/FlowPinGate";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Settings as GearIcon } from "lucide-react";
 import { WaText } from "@/components/WaText";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -32,7 +32,7 @@ function playChime() {
   } catch { /* ignore */ }
 }
 import { STAGES, type Stage } from "@/lib/crm-data";
-import { listCustomers, getMessages, sendMessage, sendAttachment, saveNote, setBotPaused, listCatalog, listOrders, listTickets, listReportRequests, listQuotes, getKwhPrice, openCustomerChat } from "@/lib/crm.functions";
+import { listCustomers, getMessages, sendMessage, sendAttachment, saveNote, setBotPaused, listCatalog, listOrders, listTickets, listQuotes, getKwhPrice, openCustomerChat } from "@/lib/crm.functions";
 import { enqueue, flush, isNetworkError, usePending } from "@/lib/outbox";
 import { offlineQuery, snapshotTime } from "@/lib/offline-cache";
 import { Paperclip, X } from "lucide-react";
@@ -40,9 +40,11 @@ import { Orders, useOrders } from "@/components/Orders";
 import { Tickets, useTickets } from "@/components/Tickets";
 import { Catalog } from "@/components/Catalog";
 import { QuoteBuilder } from "@/components/QuoteBuilder";
-import { FilePlus2, FileBarChart, Route as RouteIcon } from "lucide-react";
+import { CustomerQuotes } from "@/components/CustomerQuotes";
+import { FilePlus2, Route as RouteIcon } from "lucide-react";
 import { BotFlow } from "@/components/BotFlow";
-import { Reports, useReports } from "@/components/Reports";
+import { CustomerExperience } from "@/components/CustomerExperience";
+import { sectionLabels, sectionViews, validSection, isSupportCustomer, type CrmSection, type ServiceArea, type CrmView } from "@/lib/crm-sections";
 import { ActsAdmin } from "@/components/ActsAdmin";
 import { ChatActions, DeletedChats, useLongPress } from "@/components/ChatDelete";
 import { Users as UsersIcon } from "lucide-react";
@@ -124,17 +126,20 @@ function fmt(t: string) {
 function Index() {
   const [pw, setPw] = useState<string | null>(null);
   const [mode, setMode] = useState<"user" | "admin" | null>(null);
+  const [section, setSection] = useState<CrmSection | null>(null);
+  const [area, setArea] = useState<ServiceArea | null>(null);
+  useBackLayer(area !== null, () => setArea(null));
   const get = useServerFn(getAccess), logout = useServerFn(logoutAccess);
   const qc = useQueryClient();
   useEffect(() => { let active = true; void get().then((r) => {
     if (!active) return;
     if (r.mode === "user") { setMode("user"); setPw(""); }
-    else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); } }
+    else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); setSection(validSection(localStorage.getItem("actes_section"))); } }
   }).catch(() => {}); return () => { active = false; }; }, [get]);
   const onLogout = () => { void logout().then(() => { qc.clear(); setPw(null); setMode(null); }); };
-  if (!mode || pw === null) return <AccessLogin onOk={(m, p) => {
+  if (!mode || pw === null || (mode === "admin" && !section)) return <AccessLogin onOk={(m, p, picked) => {
     qc.clear(); rememberAccess(m, p);
-    setPw(p); setMode(m);
+    setPw(p); setMode(m); setSection(picked); setArea(null); localStorage.setItem("actes_section", picked);
   }} />;
   if (mode === "user") return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen lg:overflow-hidden">
     <FrontendRedirect />
@@ -144,16 +149,36 @@ function Index() {
     </header>
     <div className="min-h-0 flex-1"><QuoteBuilder pw="" userMode /></div>
   </div>;
-  return <Dashboard pw={pw} onLogout={onLogout} />;
+  const chooseSection = () => { setSection(null); setArea(null); localStorage.removeItem('actes_section'); };
+  if (!section) return null;
+  const services: { key: ServiceArea; label: string }[] = [
+    { key: 'support', label: 'الدعم الفني' }, { key: 'engineers', label: 'بوابة المهندسين' },
+    { key: 'customer', label: 'خدمة العملاء' }, { key: 'maintenance', label: 'الصيانة' },
+  ];
+  if (section === 'service' && (!area || area === 'customer')) return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen">
+    <header className="flex items-center justify-between gap-2 border-b border-border p-3">
+      <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={area ? () => setArea(null) : chooseSection}><ArrowRight /></Button>
+      <h1 className="text-base font-bold">{area ? 'خدمة العملاء' : sectionLabels.service}</h1>
+      <img src={logo} alt="أكتس" className="h-9 w-auto" />
+    </header>
+    {area === 'customer' ? <div className="min-h-0 flex-1"><CustomerExperience pw={pw} /></div> : <main className="mx-auto grid w-full max-w-md gap-3 p-6">
+      {services.map(item => <Button key={item.key} variant="outline" className="h-16 justify-start" onClick={() => setArea(item.key)}><Headphones />{item.label}</Button>)}
+    </main>}
+  </div>;
+  return <Dashboard key={`${section}-${area}`} pw={pw} section={section} area={area ?? undefined} onBack={section === 'service' ? () => setArea(null) : chooseSection} onLogout={onLogout} />;
 }
 
-function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
+function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogout: () => void; section: CrmSection; area?: ServiceArea | undefined; onBack: () => void }) {
   const list = useServerFn(listCustomers);
-  const { data: customers = [], isLoading } = useQuery(offlineQuery({
+  const { data: allCustomers = [], isLoading } = useQuery(offlineQuery({
     queryKey: ["customers"],
     queryFn: () => list({ data: { pw } }),
     refetchInterval: 5000,
   }));
+  const { data: tickets = [] } = useTickets(pw);
+  const customers = useMemo(() => section === 'service' && area === 'support' ? allCustomers.filter(c => isSupportCustomer(c.phone, tickets)) : allCustomers, [allCustomers, section, area, tickets]);
+  const allowedViews = sectionViews(section, area);
+  const rootView = allowedViews[0] ?? 'chats';
   // حفظ كل المحادثات على الجهاز للعمل دون إنترنت
   const qcAll = useQueryClient();
   const getAll = useServerFn(getMessages);
@@ -166,7 +191,7 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
   const synced = useRef(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const listCat = useServerFn(listCatalog), listOrd = useServerFn(listOrders), listTic = useServerFn(listTickets);
-  const listRep = useServerFn(listReportRequests), listQ = useServerFn(listQuotes), getKwh = useServerFn(getKwhPrice);
+  const listQ = useServerFn(listQuotes), getKwh = useServerFn(getKwhPrice);
   // تنزيل نسخة كاملة على الجهاز: كل الشاشات وكل المحادثات — حتى يفتح التطبيق دون إنترنت
   useEffect(() => {
     if (!online || synced.current || customers.length === 0) return;
@@ -176,7 +201,6 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
         async () => { await qcAll.prefetchQuery(offlineQuery({ queryKey: ["catalog"], queryFn: () => listCat({ data: { pw } }) })); },
         async () => { await qcAll.prefetchQuery(offlineQuery({ queryKey: ["orders"], queryFn: () => listOrd({ data: { pw } }) })); },
         async () => { await qcAll.prefetchQuery(offlineQuery({ queryKey: ["tickets"], queryFn: () => listTic({ data: { pw } }) })); },
-        async () => { await qcAll.prefetchQuery(offlineQuery({ queryKey: ["reports"], queryFn: () => listRep({ data: { pw } }) })); },
         async () => { await qcAll.prefetchQuery(offlineQuery({ queryKey: ["quotes"], queryFn: () => listQ({ data: { pw } }) })); },
         async () => { await qcAll.prefetchQuery(offlineQuery({ queryKey: ["kwh_price"], queryFn: () => getKwh({ data: { pw } }) })); },
       ];
@@ -190,7 +214,7 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
       }
       void snapshotTime(["customers"]).then(setSavedAt);
     })();
-  }, [online, customers, qcAll, getAll, pw, listCat, listOrd, listTic, listRep, listQ, getKwh]);
+  }, [online, customers, qcAll, getAll, pw, listCat, listOrd, listTic, listQ, getKwh]);
   // إرسال الرسائل المعلّقة تلقائياً عند عودة الاتصال
   const sendQueued = useServerFn(sendMessage);
   const pendingAll = usePending();
@@ -205,37 +229,22 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Stage | "all">("all");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [view, setView] = useState<"chats" | "orders" | "reports" | "tickets" | "catalog" | "quote" | "flow" | "acts">("chats");
+  const [view, setView] = useState<CrmView>(rootView);
   type MainView = typeof view;
   const [, setViewStack] = useState<MainView[]>([]);
   const switchView = (next: MainView) => {
     if (next === view) return;
-    setViewStack((prev) => (next === "chats" ? [] : [...prev, view]));
+    setViewStack((prev) => (next === rootView ? [] : [...prev, view]));
     setView(next);
   };
-  useBackLayer(view !== "chats", () => {
+  useBackLayer(view !== rootView, () => {
     setViewStack((prev) => {
-      const back = prev[prev.length - 1] ?? "chats";
+      const back = prev[prev.length - 1] ?? rootView;
       setView(back);
       return prev.slice(0, -1);
     });
   });
   useBackLayer(openId !== null, () => setOpenId(null));
-  const { data: rep } = useReports(pw);
-  const pendingReports = (rep?.requests ?? []).filter((r) => r.status === "pending").length;
-  // إشعار تفاعلي عند وصول طلب تقرير PVsyst أو مخطط SLD جديد
-  const seenReps = useRef<Set<string> | null>(null);
-  const [repAlert, setRepAlert] = useState<{ id: string; name: string; kind: string } | null>(null);
-  const [autoOpenRep, setAutoOpenRep] = useState<string | null>(null);
-  useEffect(() => {
-    const reqs = (rep?.requests ?? []).filter((r) => r.status === "pending");
-    if (!rep) return;
-    if (!seenReps.current) { seenReps.current = new Set(reqs.map((r) => r.id)); return; }
-    const fresh = reqs.filter((r) => !seenReps.current!.has(r.id));
-    fresh.forEach((r) => seenReps.current!.add(r.id));
-    if (fresh.length) { const r = fresh[0]!; setRepAlert({ id: r.id, name: r.name || "عميل", kind: r.kind }); playChime(); }
-  }, [rep]);
-  const { data: tickets = [] } = useTickets(pw);
   const openTickets = tickets.filter((t) => t.status === "open").length;
   const { data: orders = [] } = useOrders(pw);
   const pending = orders.filter((o) => o.status === "pending").length;
@@ -300,18 +309,17 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
   const tabs = [
     { k: "chats" as const, l: "المحادثات", i: MessageCircle, n: 0 },
     { k: "orders" as const, l: "الطلبات", i: FileText, n: pending },
-    { k: "reports" as const, l: "التقارير", i: FileBarChart, n: pendingReports },
     { k: "tickets" as const, l: "الدعم الفني", i: Headphones, n: openTickets },
     { k: "catalog" as const, l: "الأصناف", i: LayoutGrid, n: 0 },
     { k: "quote" as const, l: "إنشاء عرض سعر", i: FilePlus2, n: 0 },
     { k: "flow" as const, l: "المسار", i: RouteIcon, n: 0 },
-    { k: "acts" as const, l: "منصة أكتس", i: UsersIcon, n: 0 },
-  ];
-  const [showActs, setShowActs] = useState(false);
+    { k: "acts" as const, l: "بوابة المهندسين", i: UsersIcon, n: 0 },
+    { k: "customerSettings" as const, l: "إعدادات خدمة العملاء", i: UsersIcon, n: 0 },
+    { k: "customers" as const, l: "خدمة العملاء", i: UsersIcon, n: 0 },
+  ].filter(t => allowedViews.includes(t.k));
   // ضغط مطوّل على محادثة: حذف / حذف نهائياً — وضغط 5 ثوانٍ على «المحادثات»: المحذوفات
   const [actFor, setActFor] = useState<Cust | null>(null);
   const [showDeleted, setShowDeleted] = useState(false);
-  useBackLayer(showActs, () => setShowActs(false));
   useBackLayer(actFor !== null, () => setActFor(null));
   useBackLayer(showDeleted, () => setShowDeleted(false));
   const chatsHold = useLongPress(5000, () => setShowDeleted(true));
@@ -325,7 +333,6 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
       <FrontendRedirect />
       {actFor && <ChatActions pw={pw} c={actFor} onClose={() => setActFor(null)} onDone={() => { if (openId === actFor.id) setOpenId(null); setActFor(null); }} />}
       {showDeleted && <DeletedChats pw={pw} onClose={() => setShowDeleted(false)} />}
-      {showActs && <FloatingAppWindow title="منصة أكتس" src="https://sunwise-engineer-networku.lovable.app" allow="geolocation; clipboard-write" onClose={() => setShowActs(false)} />}
       {!online && (
         <div className="bg-accent px-3 py-1 text-center text-xs font-semibold text-accent-foreground">
           أنت دون إنترنت — {savedAt ? `تعرض آخر نسخة محفوظة على الجهاز من {new Date(savedAt).toLocaleString("ar", { dateStyle: "short", timeStyle: "short" })}` : "لم تُحفظ نسخة على الجهاز بعد — افتح التطبيق مرة واحدة والإنترنت شغّال"}، وتتحدث تلقائياُ عند عودة الاتصال
@@ -337,7 +344,7 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
         <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 md:flex-nowrap">
           <h1 className="flex shrink-0 items-center gap-2 text-sm font-bold md:text-lg">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground"><MessageCircle className="h-4 w-4" /></span>
-            محادثات العملاء
+            {area === "maintenance" ? "الصيانة" : area === "engineers" ? "بوابة المهندسين" : area === "support" ? "الدعم الفني" : sectionLabels[section]}
           </h1>
           <nav className="order-last grid w-full grid-cols-5 items-center gap-0.5 md:order-none md:flex md:w-auto md:flex-1 md:justify-center">
             {tabs.map((t) => (
@@ -350,8 +357,9 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
             ))}
           </nav>
           <div className="flex shrink-0 items-center gap-1">
+            <Button variant="ghost" size="icon" aria-label="اختيار قسم آخر" onClick={onBack}><ArrowRight /></Button>
             <Button variant="ghost" size="icon" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={onLogout}><LogOut /></Button>
-            <ConnectionSettings pw={pw} />
+            {section === "admin" && <ConnectionSettings pw={pw} />}
             <button onClick={toggleDark} aria-label={dark ? "الوضع الفاتح" : "الوضع الليلي"} className="rounded-md p-1.5 hover:bg-ink-foreground/10">
               {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
@@ -364,21 +372,12 @@ function Dashboard({ pw, onLogout }: { pw: string; onLogout: () => void }) {
         </div>
       </header>
 
-      {repAlert && (
-        <div className="fixed inset-x-2 top-2 z-40 mx-auto flex max-w-md items-center gap-2 rounded-xl border border-primary/40 bg-card p-3 shadow-2xl animate-in slide-in-from-top">
-          <FileBarChart className="h-5 w-5 shrink-0 text-primary" />
-          <p className="min-w-0 flex-1 text-sm">وصل طلب {repAlert.kind === "sld" ? "مخطط SLD" : "تقرير PVsyst"} من <b>{repAlert.name}</b></p>
-          <button onClick={() => { setAutoOpenRep(repAlert.id); switchView("reports"); setRepAlert(null); }} className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">معاينة وإرسال</button>
-          <button onClick={() => setRepAlert(null)} aria-label="إغلاق" className="shrink-0 rounded-md p-1 hover:bg-muted"><X className="h-4 w-4" /></button>
-        </div>
-      )}
       <div className="mx-auto w-full max-w-7xl flex-1 space-y-3 p-3 md:p-4 lg:flex lg:min-h-0 lg:flex-col lg:space-y-2 lg:p-2">
 
-        {view === "orders" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><Orders pw={pw} /></div>
-        : view === "reports" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><Reports pw={pw} autoOpenId={autoOpenRep} onAutoOpened={() => setAutoOpenRep(null)} /></div>
+        {area === "maintenance" ? <div className="min-h-0 flex-1" /> : view === "customerSettings" ? <CustomerSettingsView pw={pw} /> : view === "customers" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><CustomerQuotes pw={pw} /></div> : view === "user" ? <QuoteBuilder pw={pw} userMode /> : view === "orders" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><Orders pw={pw} /></div>
         : view === "tickets" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><Tickets pw={pw} /></div>
         : view === "catalog" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><Catalog pw={pw} /></div>
-        : view === "acts" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><ActsAdmin pw={pw} onOpenApp={() => setShowActs(true)} onOpenChat={async (phone, name) => { const r = await openChat({ data: { pw, phone, name } }); await qcAll.invalidateQueries({ queryKey: ["customers"] }); switchView("chats"); setOpenId(r.id); }} /></div>
+        : view === "acts" ? <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><ActsAdmin pw={pw} onOpenChat={async (phone, name) => { const r = await openChat({ data: { pw, phone, name } }); await qcAll.invalidateQueries({ queryKey: ["customers"] }); switchView("chats"); setOpenId(r.id); }} /></div>
         : view === "flow" ? <div className="rounded-xl border border-border bg-card lg:min-h-0 lg:flex-1 lg:overflow-y-auto"><FlowPinGate pw={pw}><BotFlow pw={pw} /></FlowPinGate></div>
         : view === "quote" ? <div className="rounded-xl border border-border bg-background lg:min-h-0 lg:flex-1 lg:overflow-hidden"><QuoteBuilder pw={pw} /></div> : <>
         <div className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-3">
@@ -747,4 +746,15 @@ function MediaBubble({ m }: { m: MediaMsg }) {
       <Download className="h-3 w-3 shrink-0 opacity-70" />
     </a>
   );
+}
+
+function CustomerSettingsView({ pw }: { pw: string }) {
+  const [edit, setEdit] = useState(false);
+  return <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2">
+      <span className="text-sm text-muted-foreground">{edit ? "وضع التحكم: أزل علامة الصح لإخفاء العنصر" : "معاينة كما يراها العميل"}</span>
+      <button type="button" aria-label="إظهار علامات التحكم" aria-pressed={edit} onClick={() => setEdit(v => !v)} className={`rounded-full p-2 ${edit ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}><GearIcon className="h-5 w-5" /></button>
+    </div>
+    <CustomerExperience pw={pw} editing={edit} />
+  </div>;
 }

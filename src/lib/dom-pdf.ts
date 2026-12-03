@@ -92,6 +92,14 @@ function textItems(node: Text, fonts: Fonts, out: Item[]) {
     range.setStart(node, a); range.setEnd(node, b);
     const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
     if (!rects.length) continue;
+    // Some (mobile) browsers return several rects for one Arabic word on the same line:
+    // merge them so the word is drawn whole and stays joined; split only on real line wraps.
+    const lines = new Set(rects.map((r0) => Math.round(r0.top)));
+    if (rects.length > 1 && lines.size === 1) {
+      const L0 = Math.min(...rects.map((r0) => r0.left)), R0 = Math.max(...rects.map((r0) => r0.right));
+      const T0 = Math.min(...rects.map((r0) => r0.top)), B0 = Math.max(...rects.map((r0) => r0.bottom));
+      rects.splice(0, rects.length, new DOMRect(L0, T0, R0 - L0, B0 - T0));
+    }
     if (rects.length > 1 && b - a > 1) { // wrapped inside a token: place each char
       for (let i = a; i < b; i++) { range.setStart(node, i); range.setEnd(node, i + 1); const r = range.getBoundingClientRect(); if (r.width > 0) pushWord(s[i]!, r); }
       continue;

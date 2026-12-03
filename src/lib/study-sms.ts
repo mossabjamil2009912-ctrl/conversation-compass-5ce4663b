@@ -1,6 +1,11 @@
 // Shared rules for the study-link SMS (browser-safe).
-export const STUDY_KINDS = ["system"] as const;
+export const STUDY_KINDS = ["system", "pvsyst", "sld", "feas"] as const;
 export type StudyKind = (typeof STUDY_KINDS)[number];
+/** Customer-link requests are texted this long after the request («خلال 3 دقائق»). */
+export const CUSTOMER_SMS_DELAY_MS = 3 * 60 * 1000;
+export const sendAfterFor = (now: number) => new Date(now + CUSTOMER_SMS_DELAY_MS).toISOString();
+export const STUDY_TITLES: Record<StudyKind, string> = { system: "ملف المنظومة", pvsyst: "دراسة PVsyst", sld: "مخطط SLD", feas: "دراسة الجدوى الاقتصادية" };
+const SMS_HEAD: Record<StudyKind, string> = { system: "ملف منظومتك جاهز", pvsyst: "دراسة PVsyst جاهزة", sld: "مخطط SLD جاهز", feas: "دراسة الجدوى جاهزة" };
 
 export const CONTACT_PHONE = "773903901";
 export const SMS_COOLDOWN_MS = 2 * 60 * 1000;
@@ -17,9 +22,12 @@ export function normalizeYemeniPhone(raw: string): string | null {
 }
 
 /** The single study SMS: Arabic heading then the system-file link; must fit one 70-char Arabic segment. */
-export function studySmsBody(link: string): string {
+export function studySmsBody(link: string, kind: StudyKind = "system"): string {
   if (!/^https:\/\/[\x21-\x7e]+$/.test(link)) throw new Error("رابط غير صالح للرسالة");
-  const body = `شركة أكتس: ملف منظومتك جاهز\n${link}`;
+  const body = `شركة أكتس: ${SMS_HEAD[kind]}\n${link}`;
   if (body.length > SMS_SINGLE_PART_LIMIT) throw new Error("الرسالة أطول من رسالة واحدة");
   return body;
 }
+
+/** A finished file: real size and a PDF header. */
+export const isReadyPdf = (b: Uint8Array) => b.length >= 10_000 && String.fromCharCode(...b.slice(0, 5)) === "%PDF-";

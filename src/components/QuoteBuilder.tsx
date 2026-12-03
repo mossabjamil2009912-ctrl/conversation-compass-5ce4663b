@@ -18,6 +18,7 @@ import { useBackLayer } from "@/lib/use-back-layer";
 import { lvChoices, lvCatalogItem, lvBatOf, lvBatSizes, lvProtectionSwap, LV_BAT_LABELS, LV_SIZE_OF, type LvBatOpt } from "@/lib/lv-battery";
 import { applyStorage, hvCapacity, storageAvailable, STORAGE_LABELS, STORAGE_GROUPS, type StorageChoice, type StorageGroup } from "@/lib/storage";
 import { extraBundles, isExtraKey, MOUNT_PREFIX, offersExtras, type ExtraSel } from "@/lib/extra-bundles";
+import { SYS_PICK, isSoon, soonNotice } from "@/lib/quote-systems";
 import logoClean from "@/assets/actes-logo-clean.png";
 import { Button } from "@/components/ui/button";
 import { normalizeYemeniPhone } from "@/lib/study-sms";
@@ -413,7 +414,7 @@ const STORAGE_KEY_RE: Record<string, RegExp> = { h112s: /HITHIUM_16K_HV/, m1: /P
 const Specs = ({ r }: { r: { specs?: unknown } | undefined }) => { const l = keySpecs(r); return l.length ? <div className="mt-0.5 text-[11px] font-normal leading-snug text-muted-foreground">{l.join(" · ")}</div> : null; };
 
 // User mode: the customer's Yemeni mobile is asked before the quote/study buttons; the files' links are then sent by SMS.
-function PhoneGate({ onDone, onSkip }: { onDone: (p: string) => void; onSkip: () => void }) {
+function PhoneGate({ onDone, onSkip }: { onDone: (p: string) => void; onSkip?: (() => void) | undefined }) {
   const [v, setV] = useState(""); const [bad, setBad] = useState(false);
   const go = () => { const p = normalizeYemeniPhone(v); if (!p) { setBad(true); return; } onDone(p); };
   return <form onSubmit={(e) => { e.preventDefault(); go(); }} className="flex flex-col gap-3 py-8">
@@ -421,14 +422,33 @@ function PhoneGate({ onDone, onSkip }: { onDone: (p: string) => void; onSkip: ()
     <input dir="ltr" inputMode="tel" autoFocus value={v} onChange={(e) => { setV(e.target.value); setBad(false); }} placeholder="77xxxxxxx" aria-label="رقم الجوال" className="h-12 rounded-xl border bg-background px-3 text-center text-lg font-bold tracking-wider" />
     {bad && <p className="text-center text-xs font-semibold text-destructive">أدخل رقماً يمنياً صحيحاً من 9 أرقام يبدأ بـ 77 أو 78 أو 73 أو 71 أو 70</p>}
     <button type="submit" className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">متابعة</button>
-    <button type="button" onClick={onSkip} className="rounded-xl border px-3 py-3 text-sm font-bold">تخطي</button>
+    {onSkip && <button type="button" onClick={onSkip} className="rounded-xl border px-3 py-3 text-sm font-bold">تخطي</button>}
   </form>;
 }
 
-export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: string; initialCustomerId?: string | null; userMode?: boolean }) {
+// Customer link: the customer's name is asked before the quote opens; it is printed on the quote.
+function CustomerNameGate({ initial, onDone, onCancel }: { initial: string; onDone: (name: string) => Promise<void>; onCancel: () => void }) {
+  const [v, setV] = useState(initial); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  const go = async () => {
+    const n = v.trim(); if (n.length < 2) { setErr("اكتب اسمك"); return; }
+    setBusy(true); setErr(null);
+    try { await onDone(n); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => !busy && onCancel()}>
+    <form role="dialog" aria-label="اسم العميل" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void go(); }} className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-5 shadow-xl">
+      <b className="text-center text-base">عرض السعر</b>
+      <div className="text-center text-sm font-bold">اكتب اسمك ليظهر في عرض السعر</div>
+      <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder="الاسم" aria-label="الاسم" className="h-12 rounded-xl border bg-background px-3 text-center text-base font-bold" />
+      {err && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
+      <button type="submit" disabled={busy} className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ التجهيز..." : "عرض السعر"}</button>
+    </form>
+  </div>;
+}
+
+export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customerMode = false, presetPhone = null }: { pw: string; initialCustomerId?: string | null; userMode?: boolean; customerMode?: boolean; presetPhone?: string | null }) {
   const listC = useServerFn(listCatalog), listCu = useServerFn(listCustomers), save = useServerFn(saveQuote), sendA = useServerFn(sendAttachment), listQ = useServerFn(listQuotes), ensureC = useServerFn(ensureCustomerByPhone), upPdf = useServerFn(uploadQuotePdf);
   const [sharePhone, setSharePhone] = useState("");
-  const [smsPhone, setSmsPhone] = useState<string | null>(null);
+  const [smsPhone, setSmsPhone] = useState<string | null>(presetPhone);
   const { data: rows = [] } = useQuery(offlineQuery({ queryKey: userMode ? ["user-quote", "catalog"] : ["catalog"], queryFn: () => listC({ data: { pw } }) }));
   const { data: customers = [], refetch: refetchCu } = useQuery(offlineQuery({ queryKey: userMode ? ["user-quote", "customers"] : ["quote-customers"], queryFn: () => userMode ? Promise.resolve([]) : listCu({ data: { pw } }) }));
   const { data: quotes = [], refetch: refetchQ } = useQuery(offlineQuery({ queryKey: userMode ? ["user-quote", "quotes"] : ["quotes"], queryFn: () => listQ({ data: { pw } }) }));
@@ -446,6 +466,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
   const [presetTab, setPresetTab] = useState<"res" | "com">("res");
   const [daily, setDaily] = useState("");
   const [path, setPath] = useState<"res" | "com" | null>(null);
+  const [soon, setSoon] = useState<"ind" | "agr" | null>(null);
   const [comM, setComM] = useState<ComMethod | null>(null);
   const [kwhUnit, setKwhUnit] = useState<KwhUnit>("month");
   const [tiers, setTiers] = useState<Tiers | null>(null);
@@ -789,13 +810,27 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
     if (path === "com" && comM) { setComM(null); setKwhUnit("month"); setDnMode("preset"); setDaily(""); return; }
     setPath(null); setComM(null); setKwhUnit("month"); setDnMode("preset"); setDaily("");
   };
+  // Customer link: the quote is saved under the customer's name before it opens (and before «متابعة الشراء»).
+  const [cQuote, setCQuote] = useState<{ id: string; no: string; sig: string } | null>(null);
+  const [askName, setAskName] = useState(false);
+  const [openAfterSave, setOpenAfterSave] = useState(false);
+  const chosenSig = JSON.stringify(chosen.map((l) => [l.key, l.qty, l.price]));
+  const ensureCustomerQuote = async (name: string) => {
+    if (cQuote && cQuote.sig === chosenSig) return cQuote.id;
+    const r = await save({ data: { pw, customer_id: null, customer_name: name, phone: cust.phone || presetPhone || null, city: cust.city || null, notes: notes || null, items: chosen } });
+    setCQuote({ id: r.id, no: r.quote_no, sig: chosenSig }); setNo(r.quote_no);
+    return r.id;
+  };
+  useEffect(() => { if (openAfterSave && no) { setOpenAfterSave(false); void generate(chosen, true); } }, [openAfterSave, no]); // eslint-disable-line react-hooks/exhaustive-deps
+  useBackLayer(askName, () => setAskName(false));
   const startOver = () => {
+    setCQuote(null);
     setShownOnce(false); setMsg(null); clearResult(); setBatDone(false); setPendPick(null); setExtrasDone(false); setExtraSel({ gnd: false, lp: false, mount: null, grid: false });
     setEq(null); setBrandPick(null); setBrandSel(null); setLoadOpts(null); setInvMode(null); setVolt(null);
     setInvs(null); setInvKw(null); setDnPicked(false); setDnChosen(null); setDnLate(false); setValOk(false);
     setPath(null); setComM(null); setKwhUnit("month"); setDnMode("preset"); setPeriods([{ from: 8, to: 22 }]); setDaily("");
   };
-  useBackLayer(Boolean(userMode && path), uBack);
+  useBackLayer(Boolean(userMode && (path || soon)), () => { if (soon) { setSoon(null); return; } uBack(); });
   useBackLayer(showHist, () => setShowHist(false));
   useBackLayer(showEqD, () => setShowEqD(false));
   useBackLayer(share, () => { if (!busy) setShare(false); });
@@ -857,9 +892,9 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
         <div className={userMode ? "flex flex-col items-stretch gap-4 text-center" : "flex flex-wrap items-center gap-2"}>
           <h2 className={`flex items-center gap-2 text-lg font-bold ${userMode ? "justify-center" : ""}`}><FilePlus2 className="h-5 w-5 text-primary" />إنشاء عرض سعر</h2>
           <div className={userMode ? "flex flex-col gap-3" : "mr-auto flex flex-wrap items-center gap-1"}>
-            {userMode ? (!path ? <><div className="text-sm font-bold">اختر نوع النظام:</div><div className="grid grid-cols-2 gap-3">{(["res", "com"] as const).map((k) => (
-              <Button key={k} type="button" variant="outline" onClick={() => { setPath(k); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="h-14 text-base font-bold">{k === "res" ? "سكني" : "تجاري"}</Button>
-            ))}</div></> : <button type="button" onClick={uBack} className="self-start rounded-lg bg-muted px-3 py-1.5 text-xs font-bold">→ رجوع</button>) : (["res", "com"] as const).map((k) => (
+            {userMode ? (!path && !soon ? <><div className="text-sm font-bold">اختر نوع النظام:</div><div className="flex flex-col gap-3">{SYS_PICK.map(({ k, label }) => (
+              <Button key={k} type="button" variant="outline" onClick={() => { if (isSoon(k)) { setSoon(k); return; } setPath(k); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="h-14 text-base font-bold">{label}</Button>
+            ))}</div></> : soon ? <div className="rounded-xl border bg-card p-5 text-center"><div className="text-base font-bold">{soonNotice(soon).title}</div><div className="mt-2 text-sm font-bold text-primary">{soonNotice(soon).status}</div><p className="mt-2 text-xs leading-6 text-muted-foreground">{soonNotice(soon).body}</p><button type="button" onClick={() => setSoon(null)} className="mt-4 rounded-lg bg-muted px-3 py-1.5 text-xs font-bold">→ رجوع</button></div> : <button type="button" onClick={uBack} className="self-start rounded-lg bg-muted px-3 py-1.5 text-xs font-bold">→ رجوع</button>) : (["res", "com"] as const).map((k) => (
               <Button key={k} type="button" size="sm" variant={path === k ? "default" : "secondary"} onClick={() => { setPath(path === k ? null : k); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="font-bold">{k === "res" ? "سكني" : "تجاري"}</Button>
             ))}
             {userMode && path === "com" && !comM && <div className="text-sm font-bold">ما متوسط استهلاكك للطاقة؟</div>}
@@ -1139,9 +1174,10 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false }: { pw: 
 
       {(!userMode || uQuote) && <aside className="flex min-h-0 min-w-0 flex-col gap-1.5 rounded-xl border bg-card p-2 shadow-sm">
         {userMode && shownOnce && !preview ? <div className="flex flex-col gap-3 py-8">
-          {smsPhone !== null &&           <button type="button" onClick={() => generate(chosen, true)} disabled={busy} className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "عرض السعر"}</button>}
-          <UserReports gate={smsPhone === null ? <PhoneGate onDone={(ph) => { smsSent.phone = null; setSmsPhone(ph); }} onSkip={() => setSmsPhone("")} /> : undefined} smsPhone={smsPhone} quotePdf={async () => Uint8Array.from(atob(await quotePdfBase64(no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, orderLines(chosen, catOfLine), notes)), (ch) => ch.charCodeAt(0))} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
-          {smsPhone !== null && <button type="button" onClick={startOver} className="rounded-xl border px-3 py-3 text-sm font-bold">الرجوع للبداية</button>}
+          {askName && <CustomerNameGate initial={cust.name} onCancel={() => setAskName(false)} onDone={async (name) => { setCust((c) => ({ ...c, name })); await ensureCustomerQuote(name); setAskName(false); setOpenAfterSave(true); }} />}
+          {(customerMode || smsPhone !== null) &&           <button type="button" onClick={() => { if (customerMode && !(cQuote && cQuote.sig === chosenSig && cust.name.trim())) { setAskName(true); return; } void generate(chosen, true); }} disabled={busy} className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "عرض السعر"}</button>}
+          <UserReports pw={pw} ensureQuote={customerMode ? ensureCustomerQuote : undefined} presetName={cust.name} gate={!customerMode && smsPhone === null ? <PhoneGate onDone={(ph) => { smsSent.phone = null; setSmsPhone(ph); }} onSkip={customerMode ? undefined : () => setSmsPhone("")} /> : undefined} customerMode={customerMode} smsPhone={smsPhone} quotePdf={async () => Uint8Array.from(atob(await quotePdfBase64(no ?? "ACTES-Q-" + Date.now().toString().slice(-6), cust, orderLines(chosen, catOfLine), notes)), (ch) => ch.charCodeAt(0))} lines={chosen.map((l) => ({ key: l.key, name: l.name, qty: l.qty, price: l.price, category: catOfKey(l.key), specs: l.specs }))} total={total} dailyKwh={reportDaily} loads={reportLoads} city={cust.city} customer={cust.name} />
+          {(customerMode || smsPhone !== null) && <button type="button" onClick={startOver} className="rounded-xl border px-3 py-3 text-sm font-bold">الرجوع للبداية</button>}
         </div> : <>
         {!userMode && <select value={custId ?? ""} onChange={(e) => pickCustomer(e.target.value)} className="rounded-md border bg-background px-2 py-1 text-xs">
           <option value="">— العميل: جديد / بدون —</option>

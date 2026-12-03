@@ -3,6 +3,7 @@ import { FormulasDialog } from "@/components/FormulasDialog";
 import { Settings, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { SystemModeDialog } from "@/components/SystemModeDialog";
+import { UserTeamDialog } from "@/components/UserTeamDialog";
 import { AppUpdatePanel } from "@/components/AppUpdatePanel";
 import { getFrontendUrl, saveFrontendUrl, testFrontendUrl, verifyFlowPin } from "@/lib/crm.functions";
 
@@ -17,6 +18,7 @@ export function ConnectionSettings({ pw }: { pw: string }) {
   const [unlocked, setUnlocked] = useState(false);
   const [showM, setShowM] = useState(false);
   const [showF, setShowF] = useState(false);
+  const [team, setTeam] = useState<"team" | "quotes" | null>(null);
   const startHold = () => { held.current = false; holdT.current = setTimeout(() => { held.current = true; setCode(""); setAskCode(true); }, 3000); };
   const endHold = () => { if (holdT.current) clearTimeout(holdT.current); holdT.current = null; };
   const [current, setCurrent] = useState("");
@@ -59,6 +61,7 @@ export function ConnectionSettings({ pw }: { pw: string }) {
           </form>
         </div>
       )}
+      {team && <UserTeamDialog pw={pw} view={team} onClose={() => setTeam(null)} />}
       {showF && <FormulasDialog pw={pw} code={code} onClose={() => setShowF(false)} />}
       {open && (
         <div dir="rtl" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4" onClick={() => setOpen(false)}>
@@ -73,6 +76,10 @@ export function ConnectionSettings({ pw }: { pw: string }) {
                 <button onClick={() => { setOpen(false); setShowM(true); }} className="flex-1 rounded-lg bg-primary px-3 py-2 text-sm font-bold text-primary-foreground">النظام الحسابي</button>
               </div>
             )}
+            <div className="flex gap-2">
+              <button onClick={() => { setOpen(false); setTeam("team"); }} className="flex-1 rounded-lg border border-border px-3 py-2 text-sm font-bold">فريق المستخدم</button>
+              <button onClick={() => { setOpen(false); setTeam("quotes"); }} className="flex-1 rounded-lg border border-border px-3 py-2 text-sm font-bold">عروض فريق المستخدم</button>
+            </div>
             <div className="text-sm"><span className="text-muted-foreground">رابط واجهة التطبيق: </span><span dir="ltr" className="font-mono">{current || "..."}</span></div>
             <input dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..."
               className="w-full rounded-lg border border-input bg-background px-3 py-2 font-mono text-sm" />

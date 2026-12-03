@@ -1,4 +1,5 @@
 import { Toaster } from "@/components/ui/sonner";
+import { AssistantBubble } from "@/components/AssistantBubble";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
@@ -191,6 +192,7 @@ function RootComponent() {
     <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 30 * 24 * 60 * 60_000, buster: __APP_VERSION__ }}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <AssistantBubble />
       <UpdateGate />
     </PersistQueryClientProvider>
   );

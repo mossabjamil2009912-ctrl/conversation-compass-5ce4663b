@@ -9,7 +9,6 @@ import { listCatalogs, getCatalog } from "@/lib/catalogs.functions";
 import { offlineQuery } from "@/lib/offline-cache";
 import { loadCatalogPdf } from "@/lib/catalog-pdf-cache";
 import { PdfView } from "@/components/PdfView";
-import { CatalogAssistant } from "@/components/catalogs/CatalogAssistant";
 import { CatalogAdmin } from "@/components/catalogs/CatalogAdmin";
 
 export const Route = createFileRoute("/catalogs")({
@@ -131,7 +130,6 @@ function Catalogs() {
       {admin && pw && data && (
         <CatalogAdmin pw={pw} data={data} onClose={() => setAdmin(false)} onChanged={() => qc.invalidateQueries({ queryKey: ["catalogs-platform"] })} />
       )}
-      <CatalogAssistant />
     </div>
   );
 }

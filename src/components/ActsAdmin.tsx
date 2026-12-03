@@ -1,10 +1,11 @@
+import { Button } from "@/components/ui/button";
+import { engineersForPortal } from "@/lib/engineers-portal";
 import { useBackLayer } from "@/lib/use-back-layer";
-import { FloatingAppWindow } from "@/components/FloatingAppWindow";
 import { AdminAddEngineer } from "@/components/EngineerForm";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Phone, MessageCircle, Copy, ExternalLink, Search, Plus, Trash2, Pencil } from "lucide-react";
+import { Phone, MessageCircle, Copy, Search, Plus, Trash2, Pencil, BadgeCheck, UserPlus, ArrowRight, GraduationCap, MapPin, Clock, Star, X } from "lucide-react";
 import { actsAdminData, actsSetEngineer, actsUpdateRequest, actsModerate, actsSaveEngineer, actsDeleteEngineer, actsDeleteRequest } from "@/lib/acts.functions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { offlineQuery } from "@/lib/offline-cache";
@@ -12,51 +13,83 @@ import { REQ_STATUS, ENG_STATUS, SPECIALTIES, GOVERNORATES, ALL_SERVICES } from 
 
 type Data = Awaited<ReturnType<typeof actsAdminData>>;
 type Eng = Data["engineers"][number];
-type Sub = "regs" | "engineers" | "survey" | "requests" | "reviews";
-const isSurvey = (r: { service: string }) => r.service.includes("قياس");
 const card = "rounded-xl border border-border bg-background p-3 text-sm";
 const sm = "rounded-full border px-2.5 py-1 text-xs font-semibold";
+const linkBtn = "h-auto inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:border-primary hover:text-primary";
 
-export function ActsAdmin({ pw, onOpenChat, onOpenApp }: { pw: string; onOpenChat?: ((phone: string, name: string) => void) | undefined; onOpenApp?: () => void }) {
+export function ActsAdmin({ pw, onOpenChat }: { pw: string; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
   const load = useServerFn(actsAdminData);
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery(offlineQuery({ queryKey: ["acts-admin"], queryFn: () => load({ data: { pw } }) }));
   const refresh = () => qc.invalidateQueries({ queryKey: ["acts-admin"] });
-  const [sub, setSub] = useState<Sub>("regs");
-  const [showApp, setShowApp] = useState(false);
+  const [regs, setRegs] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [copied, setCopied] = useState<string | null>(null);
   const [edit, setEdit] = useState<Eng | "new" | null>(null);
+  useBackLayer(regs, () => setRegs(false));
+  useBackLayer(open !== null, () => setOpen(null));
   const d: Data = data ?? { engineers: [], requests: [], reviews: [], reports: [] };
-  const pending = d.engineers.filter((e) => e.status === "pending");
-  const openReports = d.reports.filter((r) => !r.resolved);
-  const subs: [Sub, string, number][] = [
-    ["regs", "طلبات التسجيل", pending.length], ["engineers", "المهندسون", 0], ["survey", "طلبات قياس الأحمال", d.requests.filter((r) => isSurvey(r) && r.status === "new").length], ["requests", "طلبات الخدمة", d.requests.filter((r) => !isSurvey(r) && r.status === "new").length],
-    ["reviews", "التقييمات والبلاغات", openReports.length],
-  ];
+  const pending = engineersForPortal(d.engineers, "pending");
+  const approved = engineersForPortal(d.engineers, "approved");
+  const rating = (id: string) => { const r = d.reviews.filter((v) => v.engineer_id === id && !v.hidden); return { avg: r.length ? r.reduce((s, v) => s + v.rating, 0) / r.length : 0, count: r.length }; };
+  const shown = approved.filter((e) => !q || `${e.name} ${e.specialty ?? ""} ${e.governorate ?? ""} ${e.city ?? ""}`.includes(q)).sort((x, y) => rating(y.id).avg - rating(x.id).avg);
+  const openEng = d.engineers.find((e) => e.id === open);
+  const copy = (path: string) => { void navigator.clipboard.writeText(`${window.location.origin}${path}`); setCopied(path); setTimeout(() => setCopied(null), 1500); };
   return (
-    <div dir="rtl" className="space-y-3 p-3">
-      <div className="flex items-center justify-between"><h2 className="font-bold">منصة ACTES</h2>
-        <button type="button" onClick={() => (onOpenApp ? onOpenApp() : setShowApp(true))} className="inline-flex items-center gap-1 text-xs text-primary underline"><ExternalLink className="h-3 w-3" />فتح منصة أكتس</button><button type="button" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/acts/add`)} className="inline-flex items-center gap-1 text-xs text-primary underline"><Copy className="h-3 w-3" />نسخ رابط إضافة المهندسين</button><button type="button" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/acts/join`)} className="inline-flex items-center gap-1 text-xs text-primary underline"><Copy className="h-3 w-3" />نسخ رابط تسجيل المهندسين</button>{showApp && <FloatingAppWindow title="منصة أكتس" src="https://sunwise-engineer-networku.lovable.app" allow="geolocation; clipboard-write" onClose={() => setShowApp(false)} />}</div>
-      <div className="flex gap-1.5 overflow-x-auto pb-1">{subs.map(([k, l, n]) => <button key={k} onClick={() => setSub(k)} className={`${sm} shrink-0 ${sub === k ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{l}{n > 0 && <span className="mr-1 rounded-full bg-destructive px-1.5 text-destructive-foreground">{n}</span>}</button>)}</div>
+    <div dir="rtl" className="space-y-3 p-3 pb-24">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex min-w-0 items-center gap-2 text-base font-bold"><span className="actes-pop flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-lg"><BadgeCheck className="h-8 w-8" /></span>{regs ? "طلبات التسجيل" : "المهندسون المعتمدون"}</h2>
+        {regs ? <Button variant="ghost" type="button" onClick={() => setRegs(false)} className={`${sm} h-auto inline-flex items-center gap-1 border-border`}><ArrowRight className="h-3.5 w-3.5" />المعتمدون</Button>
+          : <Button variant="ghost" type="button" onClick={() => setRegs(true)} className="relative inline-flex h-auto items-center gap-1.5 whitespace-normal rounded-lg bg-ink px-3 py-2 text-xs font-bold text-ink-foreground shadow transition-transform active:scale-95"><UserPlus className="h-4 w-4" />طلبات التسجيل{pending.length > 0 && <span className="actes-pulse absolute -left-1.5 -top-1.5 rounded-full bg-destructive px-1.5 text-[10px] text-destructive-foreground">{pending.length}</span>}</Button>}
+      </div>
       {isLoading && <p className="text-sm text-muted-foreground">جارٍ التحميل...</p>}
       {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
-      {sub === "regs" && <EngList onOpenChat={onOpenChat} onEdit={setEdit} pw={pw} rows={pending} refresh={refresh} empty="لا توجد طلبات تسجيل جديدة." />}
-      {sub === "engineers" && <div className="flex justify-end"><button className={`${sm} inline-flex items-center gap-1 border-primary text-primary`} onClick={() => setEdit("new")}><Plus className="h-3 w-3" />إضافة مهندس</button></div>}
-      {sub === "engineers" && <EngList onEdit={setEdit} pw={pw} rows={d.engineers.filter((e) => e.status !== "pending" && e.kind === "engineer")} refresh={refresh} empty="لا يوجد مهندسون بعد." />}
-      {sub === "survey" && <Surveys pw={pw} refresh={refresh} rows={d.requests.filter(isSurvey)} onOpenChat={onOpenChat} />}
-      {sub === "requests" && <Requests pw={pw} d={{ ...d, requests: d.requests.filter((r) => !isSurvey(r)) }} refresh={refresh} />}
-      {sub === "reviews" && <Reviews pw={pw} d={d} refresh={refresh} />}
+      {regs ? <EngList onOpenChat={onOpenChat} onEdit={setEdit} pw={pw} rows={pending} refresh={refresh} empty="لا توجد طلبات تسجيل جديدة." /> : <>
+        <div className="flex gap-2">
+          <div className="relative flex-1"><Search className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" /><input className="w-full rounded-xl border border-border bg-background py-2 pl-3 pr-9 text-sm outline-none focus:border-primary" placeholder="ابحث باسم أو تخصص أو محافظة" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <Button variant="ghost" type="button" aria-label="إضافة مهندس" onClick={() => setEdit("new")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary text-primary transition-transform active:scale-90"><Plus className="h-5 w-5" /></Button>
+        </div>
+        {!isLoading && !shown.length && <p className="rounded-xl bg-muted p-6 text-center text-sm text-muted-foreground">لا يوجد مهندسون معتمدون بعد.</p>}
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{shown.map((e, i) => { const r = rating(e.id); return (
+          <article key={e.id} style={{ animationDelay: `${Math.min(i, 12) * 60}ms` }} className="actes-rise group flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-right shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg active:scale-[0.98]">
+            <Button variant="ghost" onClick={() => setOpen(e.id)} aria-label={`عرض ملف ${e.name}`} className="h-auto min-w-0 flex-1 justify-start whitespace-normal p-0 text-right hover:bg-transparent [&_svg]:size-5">
+            {e.photo_url ? <img src={e.photo_url} alt={e.name} className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-2 ring-primary/30 transition-transform group-hover:scale-105" /> : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-ink text-2xl font-bold text-ink-foreground transition-transform group-hover:scale-105">{e.name.slice(0, 1)}</div>}
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="truncate text-base font-bold">{e.name}</p>
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><GraduationCap className="h-5 w-5 shrink-0 text-primary" /><span>{e.specialty || "—"}</span></p>
+              {e.years_exp ? <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="h-5 w-5 shrink-0 text-primary" />{e.years_exp} سنوات خبرة</p> : null}
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-4 w-4 shrink-0 text-primary" />{[e.governorate, e.city].filter(Boolean).join(" - ") || "—"}</p>
+              <p className="flex items-center gap-1 text-xs"><Star className={`h-4 w-4 ${r.count ? "fill-current text-primary" : "text-muted-foreground"}`} /><b>{r.count ? r.avg.toFixed(1) : "جديد"}</b>{r.count > 0 && <span className="text-muted-foreground">({r.count})</span>}</p>
+            </div>
+            </Button>
+            {e.phone && <a href={`https://wa.me/${e.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()} aria-label={`واتساب ${e.name}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform hover:scale-110"><MessageCircle className="h-5 w-5" /></a>}
+          </article>); })}</div>
+      </>}
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
+        <span className="text-[11px] text-muted-foreground">روابط بوابة المهندسين:</span>
+        <Button variant="ghost" type="button" onClick={() => copy("/acts/join")} className={linkBtn}><Copy className="h-3 w-3" />{copied === "/acts/join" ? "تم النسخ" : "نسخ رابط تسجيل المهندسين"}</Button>
+        <Button variant="ghost" type="button" onClick={() => copy("/acts/add")} className={linkBtn}><Copy className="h-3 w-3" />{copied === "/acts/add" ? "تم النسخ" : "نسخ رابط إضافة مهندس"}</Button>
+      </div>
+      {openEng && <div className="fixed inset-0 z-40 flex items-end justify-center bg-foreground/40 p-0 sm:items-center sm:p-4" onClick={() => setOpen(null)}>
+        <div dir="rtl" className="actes-rise max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-card p-3 pb-24 shadow-2xl sm:rounded-3xl" onClick={(ev) => ev.stopPropagation()}>
+          <div className="mb-2 flex items-center justify-between"><b>ملف المهندس</b><Button variant="ghost" type="button" aria-label="إغلاق" onClick={() => setOpen(null)}><X className="h-5 w-5" /></Button></div>
+          <EngList onOpenChat={onOpenChat} onEdit={(x) => { setOpen(null); setEdit(x); }} pw={pw} rows={[openEng]} refresh={refresh} empty="" startOpen />
+        </div>
+      </div>}
       {edit === "new" && <AdminAddEngineer pw={pw} onClose={() => setEdit(null)} onSaved={() => { refresh(); setEdit(null); }} />}
       {edit && edit !== "new" && <EngForm pw={pw} eng={edit} onClose={() => setEdit(null)} refresh={refresh} />}
     </div>
   );
 }
 
-function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit }: { pw: string; rows: Data["engineers"]; refresh: () => void; empty: string; onEdit: (e: Eng) => void; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
+function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit, startOpen }: { startOpen?: boolean; pw: string; rows: Data["engineers"]; refresh: () => void; empty: string; onEdit: (e: Eng) => void; onOpenChat?: ((phone: string, name: string) => void) | undefined }) {
   const set = useServerFn(actsSetEngineer);
   const del = useServerFn(actsDeleteEngineer);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(startOpen ? rows[0]?.id ?? null : null);
   const [confirm, setConfirm] = useState<Eng | null>(null);
   const [busy, setBusy] = useState(false);
+  useBackLayer(!startOpen && open !== null, () => setOpen(null));
   useBackLayer(confirm !== null, () => setConfirm(null));
   const doDel = async () => { if (!confirm) return; setBusy(true); try { await del({ data: { pw, id: confirm.id } }); setConfirm(null); refresh(); } finally { setBusy(false); } };
   const act = async (id: string, status: "approved" | "rejected" | "suspended" | "pending") => {
@@ -83,7 +116,8 @@ function EngList({ pw, rows, refresh, empty, onOpenChat, onEdit }: { pw: string;
       <div className="mt-2 flex flex-wrap gap-1.5">
         {e.status !== "approved" && <button className={`${sm} border-primary bg-primary text-primary-foreground`} onClick={() => act(e.id, "approved")}>اعتماد</button>}
         <button className={`${sm} inline-flex items-center gap-1 border-border`} onClick={() => onEdit(e)}><Pencil className="h-3 w-3" />تعديل</button>
-        {e.status === "pending" && e.phone && <button className={`${sm} inline-flex items-center gap-1 border-primary text-primary`} onClick={() => onOpenChat?.(e.phone!, e.name)}><MessageCircle className="h-3 w-3" />فتح محادثة واتساب</button>}
+        {e.phone && <button className={`${sm} inline-flex items-center gap-1 border-primary text-primary`} onClick={() => e.phone && onOpenChat?.(e.phone, e.name)}><MessageCircle className="h-3 w-3" />فتح محادثة واتساب</button>}
+        {e.status === "pending" && <Button variant="outline" size="sm" className="text-destructive" onClick={() => act(e.id, "rejected")}>رفض</Button>}
         {e.status === "approved" && <button className={`${sm} border-border`} onClick={() => act(e.id, "suspended")}>إيقاف</button>}
         <button className={`${sm} inline-flex items-center gap-1 border-destructive text-destructive`} onClick={() => setConfirm(e)}><Trash2 className="h-3 w-3" />حذف</button>
       </div>

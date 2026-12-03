@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Loader2, Mic, Square, Volume2, X } from "lucide-react";
+import { ArrowRight, ArrowUp, Download, Eye, FileText, Loader2, Mic, Square, Volume2, X } from "lucide-react";
+import type { ReactNode } from "react";
+import { PdfView } from "@/components/PdfView";
+import { findCatalogFile } from "@/lib/catalogs.functions";
+import { useBackLayer } from "@/lib/use-back-layer";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import logo from "@/assets/actes-logo.png";
 import { fixVoiceText } from "@/lib/voice-fix";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = { role: "user" | "assistant"; content: string; file?: { title: string; url: string | null } };
 
 const SUGGEST = ["كم قدرة لوح سنتك؟", "كم MPPT في سوليس 50؟", "سعة بطارية فيدوس 16؟"];
 
@@ -16,8 +20,11 @@ function speechText(t: string) {
 }
 
 /** Floating smart assistant for the catalogs: short, direct answers from the catalogs. */
-export function CatalogAssistant() {
+export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open: () => void) => ReactNode; side?: "left" | "right" } = {}) {
   const [open, setOpen] = useState(false);
+  const [viewing, setViewing] = useState<{ title: string; url: string } | null>(null);
+  useBackLayer(open, () => { setViewing(null); setOpen(false); });
+  useBackLayer(Boolean(open && viewing), () => setViewing(null));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -74,10 +81,20 @@ export function CatalogAssistant() {
     setInput("");
     setBusy(true);
     try {
+      const f = await findCatalogFile({ data: { text: q } }).catch(() => null);
+      if (f) {
+        const reply: Msg = f.kind === "one"
+          ? { role: "assistant", content: f.url ? `تفضل، هذا كتالوج **${f.title}**:` : `كتالوج **${f.title}** — الملف غير مرفوع بعد.`, file: { title: f.title, url: f.url } }
+          : f.kind === "ask"
+            ? { role: "assistant", content: `حدد القدرة المطلوبة (بالكيلوواط) لأرسل لك الكتالوج المناسب. المتوفر:\n${f.options.map((o) => `- ${o}`).join("\n")}` }
+            : { role: "assistant", content: f.options.length ? `عذراً، لا يوجد كتالوج بقدرة ${f.kw}. المتوفر:\n${f.options.map((o) => `- ${o}`).join("\n")}` : "عذراً، لا يوجد كتالوج لهذه العلامة حالياً." };
+        setMsgs((m) => [...m, reply]);
+        return;
+      }
       const r = await fetch("/api/public/catalog-assistant", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: next }),
+        body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })) }),
       });
       if (voice) {
         const at = next.length - 1;
@@ -108,6 +125,7 @@ export function CatalogAssistant() {
   }
 
   if (!open) {
+    if (launcher) return <>{launcher(() => setOpen(true))}</>;
     return (
       <button onClick={() => setOpen(true)} aria-label="المساعد الذكي"
         className="fixed bottom-5 left-5 z-40 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-[3px] border-foreground bg-card p-1.5 shadow-lg ring-2 ring-primary/40 ring-offset-2 ring-offset-background transition-transform hover:scale-105">
@@ -117,17 +135,23 @@ export function CatalogAssistant() {
   }
 
   return (
-    <div dir="rtl" className="fixed inset-x-3 bottom-3 z-50 flex h-[78vh] flex-col overflow-hidden rounded-2xl border border-border bg-background text-foreground shadow-2xl sm:inset-x-auto sm:left-5 sm:w-[400px]">
+    <div dir="rtl" className={`fixed inset-x-3 bottom-3 z-50 flex h-[78vh] flex-col overflow-hidden rounded-2xl border border-border bg-background text-foreground shadow-2xl sm:inset-x-auto ${side === "right" ? "sm:right-5" : "sm:left-5"} sm:w-[400px]`}>
       <div className="flex items-center justify-between bg-ink px-4 py-3 text-ink-foreground">
         <div className="flex items-center gap-2 font-semibold">
           <img src={logo} alt="" className="h-7 w-7 rounded-full bg-card object-contain p-0.5" />
-          المساعد الذكي
+          <span className="truncate">{viewing ? viewing.title : "المساعد الذكي"}</span>
         </div>
+        {viewing && (
+          <button onClick={() => setViewing(null)} aria-label="رجوع للمحادثة" className="ml-1 rounded-lg p-1 opacity-80 hover:opacity-100">
+            <ArrowRight className="h-5 w-5" />
+          </button>
+        )}
         <button onClick={() => { stopAudio(); setOpen(false); }} aria-label="إغلاق" className="rounded-lg p-1 opacity-80 hover:opacity-100">
           <X className="h-5 w-5" />
         </button>
       </div>
-      <div className="flex-1 space-y-3 overflow-y-auto p-3">
+      {viewing && <div className="flex min-h-0 flex-1 flex-col"><PdfView url={viewing.url} autoRotate={false} /></div>}
+      <div className={`flex-1 space-y-3 overflow-y-auto p-3 ${viewing ? "hidden" : ""}`}>
         {msgs.length === 0 && (
           <div className="space-y-3 pt-4 text-center">
             <p className="text-sm text-muted-foreground">اسأل عن أي منتج أو مواصفة — إجابة مختصرة من الكتالوجات.</p>
@@ -146,6 +170,17 @@ export function CatalogAssistant() {
                   <div className="prose-sm [&_strong]:font-bold [&_table]:my-1 [&_table]:w-full [&_td]:border [&_td]:border-border [&_td]:px-1.5 [&_th]:border [&_th]:border-border [&_th]:px-1.5 [&_ul]:list-disc [&_ul]:pr-4">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content || "…"}</ReactMarkdown>
                   </div>
+                  {m.file && (
+                    <div className="mt-2 rounded-xl border border-border bg-background p-2">
+                      <div className="mb-2 flex items-center gap-2 text-xs font-semibold"><FileText className="h-4 w-4 shrink-0 text-primary" /><span className="line-clamp-2">{m.file.title}</span></div>
+                      {m.file.url ? (
+                        <div className="flex gap-2">
+                          <button onClick={() => setViewing({ title: m.file!.title, url: m.file!.url! })} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-primary px-2 py-1.5 text-xs text-primary-foreground"><Eye className="h-3.5 w-3.5" />فتح</button>
+                          <a href={m.file.url.includes("?") ? `${m.file.url}&download=${encodeURIComponent(m.file.title + ".pdf")}` : m.file.url} download className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-border px-2 py-1.5 text-xs"><Download className="h-3.5 w-3.5" />تحميل</a>
+                        </div>
+                      ) : <p className="text-xs text-muted-foreground">الملف غير مرفوع بعد</p>}
+                    </div>
+                  )}
                   {m.content && (
                     <button onClick={() => (playing === i ? stopAudio() : speak(m.content, i))} aria-label="استماع" className="mt-1 text-muted-foreground hover:text-primary">
                       {playing === i ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
@@ -159,7 +194,7 @@ export function CatalogAssistant() {
         {busy && <div className="flex justify-end"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>}
         <div ref={endRef} />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="flex items-center gap-2 border-t border-border p-2">
+      <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className={`${viewing ? "hidden" : "flex"} items-center gap-2 border-t border-border p-2`}>
         <button type="button" onClick={toggleRec} aria-label="تحدث" className={`rounded-full p-2.5 ${rec ? "bg-destructive text-destructive-foreground" : "bg-muted text-foreground"}`}>
           {rec ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
         </button>

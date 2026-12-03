@@ -6,6 +6,8 @@ import { adderCheck, adderOptions, adderListMine, adderSaveEngineer, joinOptions
 import { actsUpload } from "@/lib/acts.functions";
 import { SPECIALTIES, SERVICE_GROUPS, GOVERNORATES, ENG_STATUS } from "@/lib/acts-data";
 import { useBackLayer } from "@/lib/use-back-layer";
+import { restoreEngineerForm } from "@/lib/acts-adder";
+import { Button } from "@/components/ui/button";
 
 
 const inp = "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
@@ -43,7 +45,7 @@ function Gate({ onOk }: { onOk: (c: string) => void }) {
   return (
     <div dir="rtl" className="flex min-h-screen items-center justify-center bg-background p-4">
       <form className="w-full max-w-sm space-y-3 rounded-2xl border border-border bg-card p-5" onSubmit={(e) => { e.preventDefault(); m.mutate(c.trim()); }}>
-        <h1 className="text-lg font-bold">إضافة مهندسين — ACTES</h1>
+        <h1 className="text-lg font-bold">إضافة مهندسين — بوابة مهندسي أكتس</h1>
         <label className="block space-y-1 text-sm font-semibold"><span>رمز الدخول</span><input type="password" className={inp} value={c} onChange={(e) => setC(e.target.value)} autoFocus /></label>
         {m.error && <p className="text-sm text-destructive">{(m.error as Error).message}</p>}
         <button className={`${btn} w-full`} disabled={!c.trim() || m.isPending}>{m.isPending ? "جارٍ التحقق..." : "دخول"}</button>
@@ -70,10 +72,21 @@ function Adder({ code, phone, onLogout, admin }: { code?: string; phone?: string
   const [newOpts, setNewOpts] = useState({ location: [] as string[], service: [] as string[], specialty: [] as string[] });
 
   const draftKey = admin ? `${DRAFT_KEY}-admin` : self ? `${DRAFT_KEY}-self-${phone}` : DRAFT_KEY;
-  useEffect(() => { try { const d = localStorage.getItem(draftKey); if (d) setF({ ...blank(), ...JSON.parse(d) }); } catch { /* ignore broken draft */ } }, [draftKey]);
-  useEffect(() => { const e = own.data; if (e && !localStorage.getItem(draftKey)) setF(toForm(e)); }, [own.data, draftKey]);
-  useEffect(() => { if (!done) localStorage.setItem(draftKey, JSON.stringify(f)); }, [f, draftKey]);
-  useBackLayer(!!f.id, () => setF(blank()));
+  const [initializedKey, setInitializedKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (initializedKey === draftKey || (self && (!own.isSuccess || own.isFetching))) return;
+    let draft: Partial<Form> | null = null;
+    try { const d = localStorage.getItem(draftKey); if (d) draft = JSON.parse(d); } catch { /* ignore broken draft */ }
+    const empty = self ? { ...blank(), phone: phone ?? "" } : blank();
+    setF(self ? restoreEngineerForm(own.data ? toForm(own.data) : null, draft, empty) : { ...empty, ...draft });
+    setInitializedKey(draftKey);
+  }, [draftKey, initializedKey, self, phone, own.data, own.isSuccess, own.isFetching]);
+  useEffect(() => {
+    if (!done && initializedKey === draftKey) {
+      try { localStorage.setItem(draftKey, JSON.stringify(f)); } catch { /* storage may be unavailable */ }
+    }
+  }, [f, draftKey, initializedKey, done]);
+  useBackLayer(self || !!f.id, () => self ? onLogout() : setF(blank()));
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
   const toggle = (k: "services" | "extra_locations", v: string) => setF((p) => ({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }));
@@ -91,10 +104,17 @@ function Adder({ code, phone, onLogout, admin }: { code?: string; phone?: string
       years_exp: f.years_exp ? Math.max(0, Math.min(70, parseInt(f.years_exp) || 0)) : null, services: f.services, skills: f.skills, tools: f.tools,
       governorate: f.governorate, city: f.city, extra_locations: f.extra_locations, bio: f.bio, projects: f.projects, new_options: newOpts,
     }; if (admin) return adminSave({ data: { ...d, pw: admin.pw } }); return self ? jSave({ data: { ...d, phone: phone ?? "" } }) : saveAdder({ data: d }); },
-    onSuccess: () => { if (admin) { localStorage.removeItem(draftKey); qc.invalidateQueries({ queryKey: ["adder-options"] }); admin.onSaved(); return; } setDone(true); if (!self) setF(blank()); setNewOpts({ location: [], service: [], specialty: [] }); localStorage.removeItem(draftKey); qc.invalidateQueries({ queryKey: ["join-own"] }); qc.invalidateQueries({ queryKey: ["adder-mine"] }); qc.invalidateQueries({ queryKey: ["adder-options"] }); window.scrollTo({ top: 0 }); },
+    onSuccess: () => { if (admin) { localStorage.removeItem(draftKey); qc.invalidateQueries({ queryKey: ["adder-options"] }); admin.onSaved(); return; } setDone(true); if (self) setInitializedKey(null); else setF(blank()); setNewOpts({ location: [], service: [], specialty: [] }); localStorage.removeItem(draftKey); qc.invalidateQueries({ queryKey: ["join-own"] }); qc.invalidateQueries({ queryKey: ["adder-mine"] }); qc.invalidateQueries({ queryKey: ["adder-options"] }); window.scrollTo({ top: 0 }); },
   });
   if (!self && !admin && m.error && /الرمز غير صحيح/.test((m.error as Error).message)) onLogout();
   if (self && done) return <JoinDone onEdit={() => setDone(false)} onLogout={onLogout} />;
+  if (self && initializedKey !== draftKey) return (
+    <div dir="rtl" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background p-4">
+      <p className={own.isError ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{own.isError ? "تعذر تحميل بياناتك، حاول مرة أخرى." : "جارٍ تحميل بياناتك..."}</p>
+      {own.isError && <Button onClick={() => own.refetch()}>إعادة المحاولة</Button>}
+      <Button variant="ghost" onClick={onLogout}>خروج</Button>
+    </div>
+  );
 
   const specialties = [...new Set([...SPECIALTIES, ...(opts.data?.specialty ?? []), ...newOpts.specialty])];
   const locations = [...new Set([...GOVERNORATES, ...(opts.data?.location ?? []), ...newOpts.location])];
@@ -118,7 +138,7 @@ function Adder({ code, phone, onLogout, admin }: { code?: string; phone?: string
   return (
     <div dir="rtl" className="mx-auto flex h-dvh max-w-2xl flex-col gap-3 overflow-hidden bg-background p-3">
       <header className="flex items-center justify-between">
-        <h1 className="text-base font-bold">{self ? (f.id ? "تعديل طلب الانضمام" : "سجّل بياناتك") : f.id ? "تعديل مهندس" : "إضافة مهندس"} — ACTES</h1>
+        <h1 className="text-base font-bold">{self ? (f.id ? "تعديل طلب الانضمام" : "سجّل بياناتك") : f.id ? "تعديل مهندس" : "إضافة مهندس"} — بوابة مهندسي أكتس</h1>
         <button type="button" onClick={onLogout} className="inline-flex items-center gap-1 text-xs text-muted-foreground">{admin ? <><X className="h-3 w-3" />إغلاق</> : <><LogOut className="h-3 w-3" />خروج</>}</button>
       </header>
       <div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${(filled / 7) * 100}%` }} /></div>

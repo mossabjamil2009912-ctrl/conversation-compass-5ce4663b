@@ -485,7 +485,10 @@ export const saveQuote = createServerFn({ method: "POST" })
     const { pw: _pw, ...rest } = data;
     if (access.mode === "user") rest.customer_id = null;
     const total = rest.items.reduce((s, i) => s + i.price * i.qty, 0);
-    const { data: row, error } = await supabaseAdmin.from("quotes").insert({ ...rest, total }).select("id, quote_no").single();
+    const created_by_team_id = access.session?.data.teamId ?? null;
+    const isCustomer = Boolean(access.session?.data.customer);
+    if (isCustomer && !rest.phone) rest.phone = access.session?.data.phone ?? null;
+    const { data: row, error } = await supabaseAdmin.from("quotes").insert({ ...rest, total, created_by_team_id, created_via: isCustomer ? "customer" : null }).select("id, quote_no").single();
     if (error) throw new Error(error.message);
     if (access.session) await access.session.update({ quoteIds: [...(access.session.data.quoteIds ?? []), row.id].slice(-30) });
     return row;
