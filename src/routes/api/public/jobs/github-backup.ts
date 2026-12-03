@@ -5,7 +5,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 // The scheduler cancels a request after a few seconds, so each run writes its tables
 // as ONE commit (blobs in parallel, then tree → commit → ref) and the tables are split
 // into groups that run as separate schedules.
-const REPO = "mossabjamil2009912-ctrl/conversation-compass-customer-trails-5debadd3";
+const REPO = "mossabjamil2009912-ctrl/conversation-compass-customer-trails-7e2f3471";
 const GATEWAY = "https://connector-gateway.lovable.dev/github";
 const GROUPS = {
   chat: ["customers", "messages", "notifications", "bot_button_locks"],
@@ -27,6 +27,9 @@ const GROUPS = {
     "catalogs",
     "catalog_profiles",
     "orders_legacy",
+    "acts_options",
+    "user_team",
+    "study_sms",
   ],
 } as const;
 type Group = keyof typeof GROUPS;

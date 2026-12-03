@@ -194,7 +194,9 @@
   ],
   "total": 2323,
   "notes": "غير شامل اجور التركيب",
-  "created_at": "2026-11-12T17:50:00.237434+00:00"
+  "created_at": "2026-11-12T17:50:00.237434+00:00",
+  "created_by_team_id": null,
+  "created_via": null
  },
  {
   "id": "bf487f97-7d26-418b-85b6-b2ec5375981b",
@@ -227,7 +229,9 @@
   ],
   "total": 360,
   "notes": null,
-  "created_at": "2026-10-19T15:00:27.003956+00:00"
+  "created_at": "2026-10-19T15:00:27.003956+00:00",
+  "created_by_team_id": null,
+  "created_via": null
  },
  {
   "id": "c0a09671-e685-42b2-9a34-8f328909a340",
@@ -361,6 +365,8 @@
   ],
   "total": 26325,
   "notes": null,
-  "created_at": "2026-10-19T19:06:09.692902+00:00"
+  "created_at": "2026-10-19T19:06:09.692902+00:00",
+  "created_by_team_id": null,
+  "created_via": null
  }
 ]
