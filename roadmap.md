@@ -38,4 +38,6 @@
 - [x] Re-linked GitHub and n8n after workspace move (Dec 3)
 
 - [x] Put user path as a first-screen entry above system administrator; remove the login heading and forget-device button
-- [ ] Refresh and verify the complete GitHub backup in the existing repository; blocked until the owner approves making the public repository private to protect customer data.
+- [x] Make the existing GitHub backup repository private and verify its existing database snapshot and stored files.
+- [x] Save the latest application code to the private backup repository.
+- [ ] Refresh the complete database snapshot; waiting for the owner to upload the export from Lovable's database export screen.
