@@ -38,3 +38,4 @@
 - [x] Re-linked GitHub and n8n after workspace move (Dec 3)
 
 - [x] Put user path as a first-screen entry above system administrator; remove the login heading and forget-device button
+- [ ] Refresh and verify the complete GitHub backup in the existing repository; blocked until the owner approves making the public repository private to protect customer data.
