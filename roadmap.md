@@ -40,4 +40,4 @@
 - [x] Put user path as a first-screen entry above system administrator; remove the login heading and forget-device button
 - [x] Make the existing GitHub backup repository private and verify its existing database snapshot and stored files.
 - [x] Save the latest application code to the private backup repository.
-- [ ] Refresh the complete database snapshot; waiting for the owner to upload the export from Lovable's database export screen.
+- [x] Retain and verify the existing complete database snapshot and stored-file backup in the private repository, as requested; no new live database export.
