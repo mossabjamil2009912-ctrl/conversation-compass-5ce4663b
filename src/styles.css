@@ -319,3 +319,9 @@
 @keyframes logo-shimmer { 0% { left: -60%; } 35%, 100% { left: 130%; } }
 @keyframes logo-breathe { 0%, 35%, 100% { transform: scale(1); filter: none; } 17% { transform: scale(1.03); filter: brightness(1.1); } }
 @media (prefers-reduced-motion: reduce) { .logo-fx img, .logo-fx::after, .actes-orb-shine::after { animation: none !important; } .logo-fx::after, .actes-orb-shine::after { display: none; } }
+#lovable-badge {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
