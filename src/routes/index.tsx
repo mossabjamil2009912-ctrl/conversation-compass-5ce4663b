@@ -56,6 +56,7 @@ import { getAccess, logoutAccess } from "@/lib/quote-access.functions";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 import { rememberedAdmin, rememberAccess } from "@/lib/remembered-admin";
+import { forgetUser } from "@/lib/remembered-user";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -136,7 +137,7 @@ function Index() {
     if (r.mode === "user") { setMode("user"); setPw(""); }
     else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); setSection(validSection(localStorage.getItem("actes_section"))); } }
   }).catch(() => {}); return () => { active = false; }; }, [get]);
-  const onLogout = () => { void logout().then(() => { qc.clear(); setPw(null); setMode(null); }); };
+  const onLogout = () => { void logout().then(() => { if (mode === "user") forgetUser(); qc.clear(); setPw(null); setMode(null); }); };
   if (!mode || pw === null || (mode === "admin" && !section)) return <AccessLogin onOk={(m, p, picked) => {
     qc.clear(); rememberAccess(m, p);
     setPw(p); setMode(m); setSection(picked); setArea(null); localStorage.setItem("actes_section", picked);

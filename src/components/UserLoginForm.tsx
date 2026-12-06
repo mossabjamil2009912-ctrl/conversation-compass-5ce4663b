@@ -1,19 +1,35 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { loginAccess } from "@/lib/quote-access.functions";
 
-const KEY = "actes_user_ident";
+import { enterRememberedUser, rememberedUser, rememberUser } from "@/lib/remembered-user";
 
 // Name + phone sign-in for the user path; the server checks the «فريق المستخدم» list.
 export function UserLoginForm({ onOk }: { onOk: () => void }) {
   const login = useServerFn(loginAccess);
   const [name, setName] = useState(""), [phone, setPhone] = useState("");
-  const [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  useEffect(() => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (s) { setName(s.name ?? ""); setPhone(s.phone ?? ""); } } catch { /* ignore */ } }, []);
+  const [error, setError] = useState(""), [busy, setBusy] = useState(true);
+  const onOkRef = useRef(onOk);
+  useEffect(() => { onOkRef.current = onOk; }, [onOk]);
+  useEffect(() => {
+    let active = true;
+    void enterRememberedUser((identity) => login({ data: { mode: "user", password: "", ...identity } })).then((entered) => {
+      if (!active) return;
+      if (entered) { onOkRef.current(); return; }
+      setBusy(false);
+    }).catch(() => {
+      if (!active) return;
+      const saved = rememberedUser();
+      if (saved) { setName(saved.name); setPhone(saved.phone); }
+      setError("تعذر الدخول؛ تحقق من الاتصال"); setBusy(false);
+    });
+    return () => { active = false; };
+  }, [login]);
+  if (busy) return <p role="status" className="text-center text-sm text-muted-foreground">جاري الدخول...</p>;
   return <form className="space-y-3" onSubmit={async (e) => {
     e.preventDefault(); setBusy(true); setError("");
-    try { await login({ data: { mode: "user", password: "", name, phone } }); localStorage.setItem(KEY, JSON.stringify({ name, phone })); onOk(); }
+    try { await login({ data: { mode: "user", password: "", name, phone } }); rememberUser({ name, phone }); onOk(); }
     catch (x) { setError((x as Error).message.includes("NOT_ALLOWED") ? "غير مسموح لك بالدخول، تواصل مع الإدارة" : "تعذر الدخول؛ تحقق من الاتصال"); }
     finally { setBusy(false); }
   }}>

@@ -1,4 +1,5 @@
 # Embedded viewer reliability
+- [x] Restore returning users automatically from both user entries, preserve live permission checks, and verify logout (11 tests and live mobile entry/return/logout passed).
 - [x] Add separate small close buttons for assistant and open file; show microphone errors and verify mobile/desktop flows.
 - [x] Connect GitHub API in the new workspace; old connection IDs are invalid.
 - [x] Connect n8n in the new workspace.
