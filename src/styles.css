@@ -325,3 +325,10 @@
   pointer-events: none !important;
   opacity: 0 !important;
 }
+
+/* Customer assistant bubble: slides from screen centre into its corner after first close. */
+@keyframes actes-orb-dock {
+  from { transform: translate(calc(-50vw + 3rem), calc(-50vh + 3rem)) scale(2.2); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+.actes-orb-dock { animation: actes-orb-dock 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
