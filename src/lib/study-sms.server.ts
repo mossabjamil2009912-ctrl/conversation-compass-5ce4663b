@@ -25,3 +25,9 @@ export async function deliverStudySms(sb: Sb, code: string): Promise<boolean> {
   if (!res.ok) throw new Error("تعذر إرسال الرسالة");
   return true;
 }
+#lovable-badge {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
