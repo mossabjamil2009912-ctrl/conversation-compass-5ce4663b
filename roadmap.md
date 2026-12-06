@@ -47,3 +47,5 @@
 # Workspace move
 - [x] Connect GitHub API
 - [x] Connect n8n
+
+- [x] Shrink the technical-support phone mockup in /customer: height -4cm, width -2cm; verified on a 384x800 phone viewport (648.8x308.4 px).

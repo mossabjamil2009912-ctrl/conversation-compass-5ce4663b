@@ -55,7 +55,7 @@ function SupportChat({ onClose, canChat }: { onClose: () => void; canChat: boole
     onError: () => setErr("تعذر الإرسال، تحقق من الاتصال"),
   });
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 sm:p-4">
-    <div dir="rtl" className="flex h-full w-full flex-col overflow-hidden bg-background shadow-2xl sm:h-[640px] sm:max-w-sm sm:rounded-[2rem] sm:border-8 sm:border-foreground">
+    <div dir="rtl" className="flex h-[calc(100dvh-4cm)] w-[calc(100vw-2cm)] flex-col overflow-hidden bg-background shadow-2xl sm:h-[calc(640px-4cm)] sm:max-w-[calc(24rem-2cm)] sm:rounded-[2rem] sm:border-8 sm:border-foreground">
       <div className="flex items-center gap-3 border-b bg-card px-3 py-2">
         <img src={logo} alt="ACTES" className="h-8 w-auto" />
         <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">الدعم الفني — أكتس</div><div className="text-[11px] text-muted-foreground">نرد عليك هنا</div></div>
