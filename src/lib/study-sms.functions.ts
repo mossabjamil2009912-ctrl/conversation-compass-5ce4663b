@@ -36,3 +36,9 @@ export const sendStudySms = createServerFn({ method: "POST" })
     if (!(await deliverStudySms(sb, data.code))) throw new Error("الملف غير جاهز");
     return { ok: true };
   });
+#lovable-badge {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
