@@ -1,4 +1,5 @@
 # Embedded viewer reliability
+- [x] Add separate small close buttons for assistant and open file; show microphone errors and verify mobile/desktop flows.
 - [x] Connect GitHub API in the new workspace; old connection IDs are invalid.
 - [x] Connect n8n in the new workspace.
 - [x] Carry verified quote-user sessions without third-party cookies; keep admin and quote ownership protection.

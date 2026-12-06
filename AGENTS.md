@@ -45,3 +45,4 @@ use the editor.
 - Share CustomerExperience between the public customer route and CRM previews, but only public entry creates a customer session. Why: previews must not replace the administrator session.
 
 - CRM engineers portal uses ActsAdmin for approved profiles and pending registration requests; public /acts remains separate. Why: the staff portal manages engineers without exposing customer service workflows.
+- Assistant dismissal stops voice input/output and clears its file layer; file dismissal returns to the existing conversation. Why: each close control must affect only its intended layer without sending speech after closing.

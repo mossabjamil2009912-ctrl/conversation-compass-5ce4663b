@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUp, Download, Eye, FileText, Loader2, Mic, Square, Volume2, X } from "lucide-react";
+import { ArrowUp, Download, Eye, FileText, Loader2, Mic, Square, Volume2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { PdfView } from "@/components/PdfView";
 import { findCatalogFile } from "@/lib/catalogs.functions";
@@ -8,6 +8,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import logo from "@/assets/actes-logo.png";
 import { fixVoiceText } from "@/lib/voice-fix";
+import { Button } from "@/components/ui/button";
 
 type Msg = { role: "user" | "assistant"; content: string; file?: { title: string; url: string | null } };
 
@@ -23,12 +24,13 @@ function speechText(t: string) {
 export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open: () => void) => ReactNode; side?: "left" | "right" } = {}) {
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState<{ title: string; url: string } | null>(null);
-  useBackLayer(open, () => { setViewing(null); setOpen(false); });
+  useBackLayer(open, closeAssistant);
   useBackLayer(Boolean(open && viewing), () => setViewing(null));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [rec, setRec] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
   const [playing, setPlaying] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const srRef = useRef<{ stop: () => void } | null>(null);
@@ -39,6 +41,16 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
   function stopAudio() {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setPlaying(null);
+  }
+  function closeAssistant() {
+    stopAudio();
+    const recognition = srRef.current;
+    srRef.current = null;
+    recognition?.stop();
+    setRec(false);
+    setVoiceError("");
+    setViewing(null);
+    setOpen(false);
   }
   function speak(text: string, idx: number) {
     stopAudio();
@@ -57,20 +69,42 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
   function toggleRec() {
     if (rec) { srRef.current?.stop(); return; }
     stopAudio();
+    setVoiceError("");
     const W = window as unknown as Record<string, unknown>;
     const SR = (W["SpeechRecognition"] || W["webkitSpeechRecognition"]) as
       | (new () => { lang: string; interimResults: boolean; continuous: boolean;
           onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-          onend: () => void; onerror: () => void; start: () => void; stop: () => void })
+          onend: () => void; onerror: (e: { error: string }) => void; start: () => void; stop: () => void })
       | undefined;
-    if (!SR) { setMsgs((m) => [...m, { role: "assistant", content: "المتصفح لا يدعم الإدخال الصوتي، اكتب سؤالك." }]); return; }
+    if (!SR) { setVoiceError("هذا المتصفح لا يدعم الإدخال الصوتي؛ جرّب Chrome أو Edge، أو اكتب سؤالك."); return; }
     const r = new SR();
     r.lang = "ar-YE"; r.interimResults = false; r.continuous = false;
     let got = "";
     r.onresult = (e) => { got = Array.from(e.results).map((x) => x[0]?.transcript ?? "").join(" "); };
-    r.onerror = () => {};
-    r.onend = () => { setRec(false); srRef.current = null; if (got.trim()) void send(fixVoiceText(got), true); };
-    try { r.start(); srRef.current = r; setRec(true); } catch { setRec(false); }
+    r.onerror = (e) => {
+      if (srRef.current !== r) return;
+      got = "";
+      setRec(false);
+      const errors: Record<string, string> = {
+        "not-allowed": "الميكروفون محظور؛ اسمح به من إعدادات الموقع بجانب شريط العنوان، وتحقق من إذن الميكروفون في إعدادات الجهاز.",
+        "service-not-allowed": "خدمة الإدخال الصوتي غير مسموحة؛ تحقق من أذونات المتصفح أو جرّب Chrome أو Edge.",
+        "audio-capture": "لم يتم العثور على ميكروفون متاح؛ تحقق من توصيله واختياره في إعدادات الجهاز.",
+        "network": "تعذر الاتصال بخدمة الصوت؛ تحقق من الإنترنت وحاول مجدداً.",
+        "no-speech": "لم أسمع صوتاً؛ اقترب من الميكروفون وحاول مجدداً.",
+        "language-not-supported": "خدمة الصوت لا تدعم العربية في هذا المتصفح؛ جرّب متصفحاً آخر أو اكتب سؤالك.",
+      };
+      if (e.error !== "aborted") setVoiceError(errors[e.error] ?? "تعذر تشغيل الميكروفون؛ تحقق من الأذونات وحاول مجدداً.");
+    };
+    r.onend = () => {
+      if (srRef.current !== r) return;
+      setRec(false); srRef.current = null;
+      if (got.trim()) void send(fixVoiceText(got), true);
+    };
+    srRef.current = r;
+    try { r.start(); setRec(true); } catch {
+      srRef.current = null; setRec(false);
+      setVoiceError("تعذر بدء الميكروفون؛ تحقق من إذن الموقع والميكروفون في إعدادات الجهاز، ثم حاول مجدداً.");
+    }
   }
 
   async function send(text: string, voice = false) {
@@ -136,20 +170,22 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
 
   return (
     <div dir="rtl" className={`fixed inset-x-[40px] bottom-3 z-50 flex h-[min(calc(78vh+76px),calc(100dvh-24px))] flex-col overflow-hidden rounded-2xl border-[3px] border-[#d71920] [border-block-end-color:#1d4ed8] [border-inline-start-color:#1d4ed8] bg-background text-foreground shadow-2xl sm:inset-x-auto ${side === "right" ? "sm:right-5" : "sm:left-5"} sm:w-[324px]`}>
-      <div className="flex items-center justify-between bg-ink px-4 py-3 text-ink-foreground">
-        <div className="flex items-center gap-2 font-semibold">
-          <span className="logo-fx"><img src={logo} alt="" className="h-7 w-7 rounded-full bg-card object-contain p-0.5" /></span>
-          <span className="truncate">{viewing ? viewing.title : "المساعد الذكي"}</span>
+      <div className="flex shrink-0 items-center justify-between gap-2 bg-ink px-3 py-2 text-ink-foreground">
+        <div className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+          <span className="logo-fx shrink-0"><img src={logo} alt="" className="h-7 w-7 rounded-full bg-card object-contain p-0.5" /></span>
+          <span className="truncate">المساعد الذكي</span>
         </div>
-        {viewing && (
-          <button onClick={() => setViewing(null)} aria-label="رجوع للمحادثة" className="ml-1 rounded-lg p-1 opacity-80 hover:opacity-100">
-            <ArrowRight className="h-5 w-5" />
-          </button>
-        )}
-        <button onClick={() => { stopAudio(); setOpen(false); }} aria-label="إغلاق" className="rounded-lg p-1 opacity-80 hover:opacity-100">
-          <X className="h-5 w-5" />
-        </button>
+        <Button type="button" variant="ghost" size="icon" onClick={closeAssistant} aria-label="إغلاق المساعد" title="إغلاق المساعد" className="shrink-0 border border-ink-foreground/30 bg-ink-foreground/10 text-ink-foreground hover:bg-ink-foreground/20 hover:text-ink-foreground">
+          <X />
+        </Button>
       </div>
+      {viewing && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-muted px-3 py-1.5">
+          <FileText className="h-4 w-4 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold" title={viewing.title}>{viewing.title}</span>
+          <Button type="button" variant="outline" size="icon" onClick={() => setViewing(null)} aria-label="إغلاق الملف والعودة للمحادثة" title="إغلاق الملف والعودة للمحادثة" className="shrink-0"><X /></Button>
+        </div>
+      )}
       {viewing && <div className="flex min-h-0 flex-1 flex-col"><PdfView url={viewing.url} autoRotate={false} /></div>}
       <div className={`flex-1 space-y-3 overflow-y-auto p-3 ${viewing ? "hidden" : ""}`}>
         {msgs.length === 0 && (
@@ -175,7 +211,7 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
                       <div className="mb-2 flex items-center gap-2 text-xs font-semibold"><FileText className="h-4 w-4 shrink-0 text-primary" /><span className="line-clamp-2">{m.file.title}</span></div>
                       {m.file.url ? (
                         <div className="flex gap-2">
-                          <button onClick={() => setViewing({ title: m.file!.title, url: m.file!.url! })} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-primary px-2 py-1.5 text-xs text-primary-foreground"><Eye className="h-3.5 w-3.5" />فتح</button>
+                          <Button size="sm" onClick={() => { const file = m.file; if (file?.url) setViewing({ title: file.title, url: file.url }); }} className="flex-1 gap-1"><Eye className="h-3.5 w-3.5" />فتح</Button>
                           <a href={m.file.url.includes("?") ? `${m.file.url}&download=${encodeURIComponent(m.file.title + ".pdf")}` : m.file.url} download className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-border px-2 py-1.5 text-xs"><Download className="h-3.5 w-3.5" />تحميل</a>
                         </div>
                       ) : <p className="text-xs text-muted-foreground">الملف غير مرفوع بعد</p>}
@@ -194,10 +230,11 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
         {busy && <div className="flex justify-end"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>}
         <div ref={endRef} />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className={`${viewing ? "hidden" : "flex"} items-center gap-2 border-t border-border p-2`}>
-        <button type="button" onClick={toggleRec} aria-label="تحدث" className={`rounded-full p-2.5 ${rec ? "bg-destructive text-destructive-foreground" : "bg-muted text-foreground"}`}>
+      {!viewing && voiceError && <p role="alert" className="shrink-0 border-t border-border bg-destructive/10 px-3 py-2 text-xs leading-relaxed text-destructive">{voiceError}</p>}
+      <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className={`${viewing ? "hidden" : "flex"} shrink-0 items-center gap-2 border-t border-border p-2`}>
+        <Button type="button" size="icon" variant={rec ? "destructive" : "secondary"} onClick={toggleRec} aria-label={rec ? "إيقاف التسجيل" : "تحدث"} title={rec ? "إيقاف التسجيل" : "تحدث"} className="shrink-0 rounded-full">
           {rec ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-        </button>
+        </Button>
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={rec ? "أستمع…" : "اكتب سؤالك…"}
           className="min-w-0 flex-1 rounded-full border border-border bg-card px-4 py-2.5 text-sm outline-none focus:border-primary" />
         <button type="submit" disabled={!input.trim() || busy} aria-label="إرسال" className="rounded-full bg-primary p-2.5 text-primary-foreground disabled:opacity-40">
