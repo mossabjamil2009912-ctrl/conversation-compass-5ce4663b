@@ -346,7 +346,7 @@ function quoteBody(no: string, cust: { name: string; phone: string; city: string
   <table class="items"><colgroup><col style="width:22px"><col><col style="width:40px"><col style="width:38px"><col style="width:70px"><col style="width:76px"></colgroup>
   <thead><tr><th>م</th><th>الصنف والمواصفات</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
   <tbody>${rows}<tr class="tot"><td colspan="5" class="lbl">الإجمالي الكلي</td><td class="m">${ltr(money(total))}</td></tr></tbody></table>
-  <table class="ft"><tr><td style="width:56px"><img src="${o}/quote-qr.jpg"></td><td style="text-align:center"><span class="ltr">www.actesgroup.com · info@actesgroup.com</span></td><td style="text-align:left;white-space:nowrap">طبع بواسطة: <span class="ltr">ACTES CRM</span> · <span class="ltr">${stamp}</span></td></tr></table></div>`;
+  <table class="ft"><tr><td style="width:56px"><img src="${o}/quote-qr.jpg"></td><td style="text-align:center"><span class="ltr">www.actesgroup.com · info@actesgroup.com</span></td><td style="text-align:left;white-space:nowrap">طبع بواسطة: <span class="ltr">ACTES</span> · <span class="ltr">${stamp}</span></td></tr></table></div>`;
   return { css, html };
 }
 

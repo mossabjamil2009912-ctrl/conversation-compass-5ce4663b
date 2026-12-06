@@ -61,9 +61,9 @@ import { forgetUser } from "@/lib/remembered-user";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ACTES — لوحة محادثات عملاء البوت" },
-      { name: "description", content: "عرض أرقام ومحادثات جميع عملاء بوت واتساب ACTES للطاقة الشمسية." },
-      { property: "og:title", content: "ACTES — لوحة محادثات عملاء البوت" },
+      { title: "ACTES — إدارة العملاء والمبيعات" },
+      { name: "description", content: "منصة ACTES لإدارة العملاء والمبيعات: محادثات العملاء، عروض الأسعار، الطلبات والمتابعة." },
+      { property: "og:title", content: "ACTES — إدارة العملاء والمبيعات" },
       { property: "og:description", content: "متابعة العملاء وعروض الأسعار ومخططات SLD من مكان واحد." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
