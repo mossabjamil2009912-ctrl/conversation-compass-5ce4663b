@@ -21,7 +21,8 @@ export function CustomerExperience({ pw = '', editing = false, publicEntry = fal
   useEffect(() => {
     let active = true;
     const t = new URLSearchParams(window.location.search).get('t');
-    void Promise.all([publicEntry ? enter({ data: t ? { t } : {} }) : Promise.resolve({ phone: null }), getVis()])
+    // Sequential: a parallel call would return an empty session token and overwrite the new one.
+    void (publicEntry ? enter({ data: t ? { t } : {} }) : Promise.resolve({ phone: null })).then(async (r) => [r, await getVis()] as const)
       .then(([r, v]) => { if (active) { setHidden(v.hidden); setReady(r); } })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };

@@ -43,3 +43,7 @@
 - [x] Make the existing GitHub backup repository private and verify its existing database snapshot and stored files.
 - [x] Save the latest application code to the private backup repository.
 - [x] Retain and verify the existing complete database snapshot and stored-file backup in the private repository, as requested; no new live database export.
+
+# Workspace move
+- [ ] Connect GitHub API
+- [ ] Connect n8n
