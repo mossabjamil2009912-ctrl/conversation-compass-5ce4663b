@@ -45,5 +45,5 @@
 - [x] Retain and verify the existing complete database snapshot and stored-file backup in the private repository, as requested; no new live database export.
 
 # Workspace move
-- [ ] Connect GitHub API
-- [ ] Connect n8n
+- [x] Connect GitHub API
+- [x] Connect n8n
