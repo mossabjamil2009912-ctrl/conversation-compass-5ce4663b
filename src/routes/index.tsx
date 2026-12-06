@@ -44,7 +44,7 @@ import { CustomerQuotes } from "@/components/CustomerQuotes";
 import { FilePlus2, Route as RouteIcon } from "lucide-react";
 import { BotFlow } from "@/components/BotFlow";
 import { CustomerExperience } from "@/components/CustomerExperience";
-import { sectionLabels, sectionViews, validSection, isSupportCustomer, type CrmSection, type ServiceArea, type CrmView } from "@/lib/crm-sections";
+import { sectionLabels, sectionViews, isSupportCustomer, type CrmSection, type ServiceArea, type CrmView } from "@/lib/crm-sections";
 import { ActsAdmin } from "@/components/ActsAdmin";
 import { ChatActions, DeletedChats, useLongPress } from "@/components/ChatDelete";
 import { Users as UsersIcon } from "lucide-react";
@@ -135,7 +135,7 @@ function Index() {
   useEffect(() => { let active = true; void get().then((r) => {
     if (!active) return;
     if (r.mode === "user") { setMode("user"); setPw(""); }
-    else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); setSection(validSection(localStorage.getItem("actes_section"))); } }
+    else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); setSection(null); } }
   }).catch(() => {}); return () => { active = false; }; }, [get]);
   const onLogout = () => { void logout().then(() => { if (mode === "user") forgetUser(); qc.clear(); setPw(null); setMode(null); }); };
   // User-path back arrow: return to the section-choice screen without logging out.
@@ -165,10 +165,10 @@ function Index() {
   if (section === 'service' && (!area || area === 'customer')) return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen">
     <header className="flex items-center justify-between gap-2 border-b border-border p-3">
       <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={area ? () => setArea(null) : chooseSection}><ArrowRight /></Button>
-      <h1 className="text-base font-bold">{area ? 'خدمة العملاء' : sectionLabels.service}</h1>
-      <span className="logo-fx"><img src={logo} alt="أكتس" className="h-9 w-auto" /></span>
+      {area ? <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-10 w-auto" /></span> : <h1 className="text-base font-bold">{sectionLabels.service}</h1>}
+      {area ? <span className="w-9" aria-hidden="true" /> : <span className="logo-fx"><img src={logo} alt="أكتس" className="h-9 w-auto" /></span>}
     </header>
-    {area === 'customer' ? <div className="min-h-0 flex-1"><CustomerExperience pw={pw} /></div> : <main className="mx-auto grid w-full max-w-md gap-3 p-6">
+    {area === 'customer' ? <div className="min-h-0 flex-1"><CustomerExperience pw={pw} key="crm-customer" /></div> : <main className="mx-auto grid w-full max-w-md gap-3 p-6">
       {services.map(item => <Button key={item.key} variant="outline" className="h-16 justify-start" onClick={() => setArea(item.key)}><Headphones />{item.label}</Button>)}
     </main>}
   </div>;

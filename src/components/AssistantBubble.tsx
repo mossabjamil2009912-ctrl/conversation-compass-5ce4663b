@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import logoClean from "@/assets/actes-logo-clean.png";
+import { useCustomerMode } from "@/lib/customer-mode";
 import { CatalogAssistant, OPEN_ASSISTANT_EVENT } from "@/components/catalogs/CatalogAssistant";
 
 // Spinning ACTES circle on every screen; opens the in-app catalog assistant as a small window.
@@ -13,7 +14,9 @@ export function AssistantBubble() {
     window.addEventListener(OPEN_ASSISTANT_EVENT, on);
     return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, on);
   }, []);
-  const isCustomer = path.startsWith("/customer");
+  const customerMode = useCustomerMode();
+  const isCustomer = path.startsWith("/customer") || customerMode;
+  useEffect(() => { if (!isCustomer) setUsed(false); }, [isCustomer]);
   const lift = path.startsWith("/acts") ? "bottom-20" : "bottom-4";
   return (
     <CatalogAssistant

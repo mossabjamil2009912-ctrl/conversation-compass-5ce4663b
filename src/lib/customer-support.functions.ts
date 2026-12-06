@@ -1,6 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+const Preview = z.object({ pw: z.string().max(200), phone: z.string().max(30), since: z.string().max(40) }).optional();
+
+/** Who is chatting: the customer session, or a CRM preview guarded by the dashboard password. */
+async function chatter(preview: z.infer<typeof Preview>): Promise<{ phone: string | null; since?: string | undefined }> {
+  if (preview) {
+    const { validCustomerSettingsPassword } = await import("./customer-link.server");
+    if (!validCustomerSettingsPassword(preview.pw, process.env["DASHBOARD_PASSWORD"])) throw new Error("كلمة المرور غير صحيحة");
+    const { normalizeYemeniPhone } = await import("./study-sms");
+    return { phone: normalizeYemeniPhone(preview.phone) || null, since: preview.since };
+  }
+  const s = await customerSession();
+  return { phone: s.data.phone ?? null, since: s.data.supportSince };
+}
+
 async function customerSession() {
   const { quoteSession } = await import("./quote-access.server");
   const session = await quoteSession(process.env["QUOTE_SESSION_SECRET"]);
@@ -26,27 +40,29 @@ export const supportStart = createServerFn({ method: "POST" })
     return { phone };
   });
 
-export const supportList = createServerFn({ method: "POST" }).handler(async () => {
-  const session = await customerSession();
-  const phone = session.data.phone;
+export const supportList = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ preview: Preview }).parse(d ?? {}))
+  .handler(async ({ data: input }) => {
+  const who = await chatter(input.preview);
+  const phone = who.phone;
   if (!phone) return [];
   const { storedPhone } = await import("./support-channel");
   const { supabaseAdmin } = await import("@/lib/db.server");
   const { data: c } = await supabaseAdmin.from("customers").select("id").eq("phone", storedPhone(phone)).maybeSingle();
   if (!c) return [];
   let q = supabaseAdmin.from("messages").select("id, direction, text, created_at").eq("customer_id", c.id);
-  if (session.data.supportSince) q = q.gte("created_at", session.data.supportSince);
+  if (who.since) q = q.gte("created_at", who.since);
   const { data: rows } = await q.order("created_at", { ascending: false }).limit(200);
   return (rows ?? []).reverse();
 });
 
 export const supportSend = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ text: z.string().trim().min(1).max(2000), name: z.string().trim().max(120).optional() }).parse(d))
+  .inputValidator((d) => z.object({ text: z.string().trim().min(1).max(2000), name: z.string().trim().max(120).optional(), preview: Preview }).parse(d))
   .handler(async ({ data }) => {
-    const session = await customerSession();
-    if (!session.data.phone) throw new Error("اكتب رقم جوالك أولاً");
+    const who = await chatter(data.preview);
+    if (!who.phone) throw new Error("اكتب رقم جوالك أولاً");
     const { storedPhone } = await import("./support-channel");
-    const phone = storedPhone(session.data.phone);
+    const phone = storedPhone(who.phone);
     const { supabaseAdmin } = await import("@/lib/db.server");
     const now = new Date().toISOString();
     let { data: c } = await supabaseAdmin.from("customers").select("id, unread, blocked, name").eq("phone", phone).maybeSingle();

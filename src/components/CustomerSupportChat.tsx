@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Bot, Headphones, LayoutGrid, MessagesSquare, X } from "lucide-react";
+import { ArrowUp, Bot, Headphones, LayoutGrid, Maximize2, MessagesSquare, Minus, X } from "lucide-react";
+import { clampBox, loadBox, saveBox, type ChatBox } from "@/lib/support-window";
 import { Button } from "@/components/ui/button";
 import { useBackLayer } from "@/lib/use-back-layer";
 import { OPEN_ASSISTANT_EVENT } from "@/components/catalogs/CatalogAssistant";
@@ -9,7 +10,7 @@ import { supportList, supportSend, supportStart, supportState } from "@/lib/cust
 import logo from "@/assets/actes-logo.png";
 
 /** First customer screen: pick a system, or reach the assistant / technical support. */
-export function CustomerStart({ onSystems, canChat }: { onSystems: () => void; canChat: boolean }) {
+export function CustomerStart({ onSystems, canChat, previewPw }: { onSystems: () => void; canChat: boolean; previewPw?: string | undefined }) {
   const [menu, setMenu] = useState(false);
   const [chat, setChat] = useState(false);
   useBackLayer(menu, () => setMenu(false));
@@ -35,35 +36,60 @@ export function CustomerStart({ onSystems, canChat }: { onSystems: () => void; c
         </div>
       </div>
     </div>}
-    {chat && <SupportChat canChat={canChat} onClose={() => setChat(false)} />}
+    {chat && <SupportChat canChat={canChat || Boolean(previewPw)} previewPw={previewPw} onClose={() => setChat(false)} />}
   </div>;
 }
 
-function SupportChat({ onClose, canChat }: { onClose: () => void; canChat: boolean }) {
+function SupportChat({ onClose, canChat, previewPw }: { onClose: () => void; canChat: boolean; previewPw?: string | undefined }) {
   const qc = useQueryClient();
   const state = useServerFn(supportState), start = useServerFn(supportStart), list = useServerFn(supportList), send = useServerFn(supportSend);
-  const who = useQuery({ queryKey: ["support-who"], queryFn: () => state(), enabled: canChat });
-  const phone = who.data?.phone ?? null;
-  const msgs = useQuery({ queryKey: ["support-msgs", phone], queryFn: () => list(), enabled: Boolean(phone), refetchInterval: 4000 });
+  // CRM preview: staff type a phone; the dashboard password authorizes it and only messages from now on show.
+  const [pv, setPv] = useState<{ phone: string; since: string } | null>(null);
+  const preview = previewPw && pv ? { pw: previewPw, ...pv } : undefined;
+  const who = useQuery({ queryKey: ["support-who"], queryFn: () => state(), enabled: canChat && !previewPw });
+  const phone = previewPw ? pv?.phone ?? null : who.data?.phone ?? null;
+  const msgs = useQuery({ queryKey: ["support-msgs", phone, Boolean(previewPw)], queryFn: () => list({ data: preview ? { preview } : {} }), enabled: Boolean(phone), refetchInterval: 4000 });
   const [text, setText] = useState(""), [name, setName] = useState(""), [ph, setPh] = useState(""), [err, setErr] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs.data]);
-  const startM = useMutation({ mutationFn: () => start({ data: { phone: ph } }), onSuccess: () => { setErr(""); void qc.invalidateQueries({ queryKey: ["support-who"] }); }, onError: (e) => setErr(e instanceof Error ? e.message : "تعذر") });
-  const sendM = useMutation({
-    mutationFn: (t: string) => send({ data: name.trim() ? { text: t, name: name.trim() } : { text: t } }),
-    onSuccess: () => { setText(""); setErr(""); void qc.invalidateQueries({ queryKey: ["support-msgs"] }); },
-    onError: () => setErr("تعذر الإرسال، تحقق من الاتصال"),
+  const startM = useMutation({
+    mutationFn: async () => { if (previewPw) { const d = ph.replace(/\D/g, ""); if (d.length < 9) throw new Error("رقم الجوال اليمني غير صحيح"); setPv({ phone: ph, since: new Date().toISOString() }); return; } await start({ data: { phone: ph } }); },
+    onSuccess: () => { setErr(""); void qc.invalidateQueries({ queryKey: ["support-who"] }); }, onError: (e) => setErr(e instanceof Error ? e.message : "تعذر"),
   });
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 sm:p-4">
-    <div dir="rtl" className="flex h-[calc(100dvh-4cm)] w-[calc(100vw-2cm)] flex-col overflow-hidden bg-background shadow-2xl sm:h-[calc(640px-4cm)] sm:max-w-[calc(24rem-2cm)] sm:rounded-[2rem] sm:border-8 sm:border-foreground">
-      <div className="flex items-center gap-3 border-b bg-card px-3 py-2">
-        <img src={logo} alt="ACTES" className="h-8 w-auto" />
+  const sendM = useMutation({
+    mutationFn: (t: string) => send({ data: { text: t, ...(name.trim() ? { name: name.trim() } : {}), ...(preview ? { preview } : {}) } }),
+    onSuccess: () => { setText(""); setErr(""); void qc.invalidateQueries({ queryKey: ["support-msgs"] }); },
+    onError: (e) => setErr(e instanceof Error && e.message ? e.message : "تعذر الإرسال، تحقق من الاتصال"),
+  });
+  // Movable, resizable window; position and size are remembered on this device.
+  const [box, setBox] = useState<ChatBox>(() => loadBox());
+  const [mini, setMini] = useState(false);
+  useBackLayer(mini, () => setMini(false));
+  useEffect(() => { saveBox(box); }, [box]);
+  useEffect(() => { const r = () => setBox((b) => clampBox(b)); window.addEventListener("resize", r); return () => window.removeEventListener("resize", r); }, []);
+  const drag = (e: React.PointerEvent, mode: "move" | "size") => {
+    if ((e.target as HTMLElement).closest("button") && mode === "move") return;
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY, b0 = box;
+    const mv = (ev: PointerEvent) => { const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      setBox(clampBox(mode === "move" ? { ...b0, x: b0.x + dx, y: b0.y + dy } : { ...b0, w: b0.w - dx, x: b0.x + dx, h: b0.h + dy })); };
+    const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+  };
+  const big = () => { const W = window.innerWidth, H = window.innerHeight; setMini(false); setBox((b) => b.w >= W - 20 ? clampBox({ ...b, w: 0, h: 0 }) : { x: 0, y: 0, w: W, h: H }); };
+  return <div dir="rtl" style={{ left: box.x, top: box.y, width: box.w, height: mini ? undefined : box.h }} data-testid="support-window"
+    className="fixed z-50 flex flex-col overflow-hidden rounded-[1.5rem] border-[6px] border-foreground bg-background shadow-2xl">
+      <div onPointerDown={(e) => drag(e, "move")} className="flex cursor-move touch-none select-none items-center gap-2 border-b bg-card px-2 py-2">
+        <img src={logo} alt="ACTES" className="h-7 w-auto" draggable={false} />
         <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">الدعم الفني — أكتس</div><div className="text-[11px] text-muted-foreground">نرد عليك هنا</div></div>
+        <button type="button" aria-label={mini ? "إظهار النافذة" : "تصغير النافذة"} onClick={() => setMini((m) => !m)} className="rounded-full p-1 hover:bg-muted"><Minus className="h-4 w-4" /></button>
+        <button type="button" aria-label="تكبير النافذة" onClick={big} className="rounded-full p-1 hover:bg-muted"><Maximize2 className="h-4 w-4" /></button>
         <button type="button" aria-label="إغلاق الدعم الفني" onClick={onClose} className="rounded-full p-1 hover:bg-muted"><X className="h-4 w-4" /></button>
       </div>
+      {!mini && <>
       {!canChat ? <p className="p-6 text-center text-sm text-muted-foreground">المحادثة متاحة للعملاء من رابط خدمة العملاء.</p>
-        : !who.data ? <p className="p-6 text-center text-sm text-muted-foreground">{who.isError ? (who.error instanceof Error ? who.error.message : "تعذر الفتح") : "جارٍ الفتح..."}</p>
-        : !phone ? <form className="flex flex-col gap-3 p-5" onSubmit={(e) => { e.preventDefault(); startM.mutate(); }}>
+        : !previewPw && !who.data ? <p className="p-6 text-center text-sm text-muted-foreground">{who.isError ? (who.error instanceof Error ? who.error.message : "تعذر الفتح") : "جارٍ الفتح..."}</p>
+        : !phone ? <form className="flex flex-col gap-3 overflow-y-auto p-5" onSubmit={(e) => { e.preventDefault(); startM.mutate(); }}>
           <p className="text-sm">اكتب اسمك ورقم جوالك ليتواصل معك فريق الدعم.</p>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم" className="h-11 rounded-lg border bg-background px-3 text-sm" />
           <input value={ph} onChange={(e) => setPh(e.target.value)} inputMode="tel" placeholder="رقم الجوال 77xxxxxxx" className="h-11 rounded-lg border bg-background px-3 text-sm" />
@@ -71,7 +97,7 @@ function SupportChat({ onClose, canChat }: { onClose: () => void; canChat: boole
           <Button type="submit" disabled={startM.isPending || ph.trim().length < 9}>بدء المحادثة</Button>
         </form>
         : <>
-          <div className="flex-1 space-y-2 overflow-y-auto bg-muted/40 p-3">
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-muted/40 p-3">
             {(msgs.data ?? []).length === 0 && <p className="mt-8 text-center text-xs text-muted-foreground">اكتب رسالتك وسيرد عليك فريق الدعم الفني.</p>}
             {(msgs.data ?? []).map((m) => <div key={m.id} className={`flex ${m.direction === "customer" ? "justify-start" : "justify-end"}`}>
               <div className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm shadow-sm ${m.direction === "customer" ? "bg-primary text-primary-foreground" : "bg-card"}`}>
@@ -85,6 +111,7 @@ function SupportChat({ onClose, canChat }: { onClose: () => void; canChat: boole
             <Button type="submit" size="icon" aria-label="إرسال" disabled={sendM.isPending || !text.trim()} className="shrink-0 rounded-full"><ArrowUp className="h-4 w-4" /></Button>
           </form>
         </>}
-    </div>
+      <div onPointerDown={(e) => drag(e, "size")} aria-label="تغيير حجم النافذة" className="absolute bottom-0 left-0 h-5 w-5 cursor-nesw-resize touch-none rounded-tr-md bg-foreground/30" />
+      </>}
   </div>;
 }
