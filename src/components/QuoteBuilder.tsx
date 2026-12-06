@@ -836,7 +836,10 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
   };
   useBackLayer(Boolean(userMode && (path || soon || med)), () => { if (soon) { setSoon(null); return; } if (med === "flow") { setMed(null); return; } uBack(); });
   useEffect(() => { if (med === "sized" && invMode === "load" && !loadKw && medLoad) setLoadKw(medLoad); }, [med, invMode, loadKw, medLoad]);
-  const medDone = (r: { inverterKw: number; dailyKwh: number; solarKwh: number; backupKwh: number; nightPct: 30 | 50 | 70 }) => { setMed("sized"); setMedLoad(String(r.inverterKw)); setPath("com"); setComM("kwh"); setKwhUnit("day"); setDnMode("preset"); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDn(r.nightPct); setDaily(String(Math.max(r.solarKwh, r.backupKwh, 1))); };
+  const medDone = (r: { inverterKw: number; dailyKwh: number; solarKwh: number; backupKwh: number; nightPct: 30 | 50 | 70 }) => { setMed("sized"); setMedLoad(String(r.inverterKw)); setPath("com"); setComM("kwh"); setKwhUnit("day"); setDnMode("preset"); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDn(r.nightPct); const n = Math.max(r.solarKwh, r.backupKwh, 1); setDaily(String(n));
+    // Skip the kWh/day question: go straight to the inverter choice with the medical night ratio preselected.
+    const o = optionsForCom("kwh", n, kwhPrice, "day", opHours); const late = !!o[0] && F.mode === "eq" && eqEligible(o[0]);
+    setValOk(true); setDnLate(late); setPendPick(null); setDnChosen(r.nightPct); setDnPicked(true); setGo((g) => g + 1); };
   useBackLayer(showHist, () => setShowHist(false));
   useBackLayer(showEqD, () => setShowEqD(false));
   useBackLayer(share, () => { if (!busy) setShare(false); });
