@@ -1,0 +1,1 @@
+ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS app_chat boolean NOT NULL DEFAULT false;

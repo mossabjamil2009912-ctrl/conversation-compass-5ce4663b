@@ -148,14 +148,15 @@ export const sendMessage = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     check(data.pw);
     const { supabaseAdmin } = await import("@/lib/db.server");
-    const { data: c, error } = await supabaseAdmin.from("customers").select("phone").eq("id", data.id).single();
+    const { data: c, error } = await supabaseAdmin.from("customers").select("phone, app_chat").eq("id", data.id).single();
     if (error || !c) throw new Error("العميل غير موجود");
-    const res = await fetch(`${N8N_URL}/webhook/actes-send`, {
+    const { replyChannel } = await import("./support-channel");
+    const res = replyChannel(c) === "app" ? null : await fetch(`${N8N_URL}/webhook/actes-send`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-bot-secret": process.env["BOT_INGEST_SECRET"] ?? "" },
       body: JSON.stringify({ phone: c.phone, text: data.text }),
     });
-    if (!res.ok) {
+    if (res && !res.ok) {
       const body = await res.text();
       console.error(`n8n send failed [${res.status}]: ${body}`);
       throw new Error(`تعذّر الإرسال (${res.status})`);

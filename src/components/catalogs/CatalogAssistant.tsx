@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 
 type Msg = { role: "user" | "assistant"; content: string; file?: { title: string; url: string | null } };
 
+export const OPEN_ASSISTANT_EVENT = "actes:open-assistant";
+
 const SUGGEST = ["كم قدرة لوح سنتك؟", "كم MPPT في سوليس 50؟", "سعة بطارية فيدوس 16؟"];
 
 // Short spoken version (no tables/markdown) so the phone voice starts fast.
@@ -37,6 +39,13 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
   useEffect(() => { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); }, []);
+  // The corner bubble's instance can also be opened from elsewhere (customer «المساعد الذكي» button).
+  useEffect(() => {
+    if (!launcher) return;
+    const on = () => setOpen(true);
+    window.addEventListener(OPEN_ASSISTANT_EVENT, on);
+    return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, on);
+  }, [launcher]);
 
   function stopAudio() {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();

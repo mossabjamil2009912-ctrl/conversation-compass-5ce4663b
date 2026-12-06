@@ -4,6 +4,8 @@ import { QuoteBuilder } from '@/components/QuoteBuilder';
 import { CustomerVisLayer } from '@/components/CustomerVisLayer';
 import { enterCustomer, getCustomerVisibility, saveCustomerVisibility } from '@/lib/customer-link.functions';
 import { toggleHidden } from '@/lib/customer-link';
+import { CustomerStart } from '@/components/CustomerSupportChat';
+import { useBackLayer } from '@/lib/use-back-layer';
 
 /** Public entry creates a customer session; CRM previews never replace the admin session. */
 export function CustomerExperience({ pw = '', editing = false, publicEntry = false }: { pw?: string; editing?: boolean; publicEntry?: boolean }) {
@@ -14,6 +16,8 @@ export function CustomerExperience({ pw = '', editing = false, publicEntry = fal
   const [error, setError] = useState('');
   const hiddenSet = useMemo(() => new Set(hidden), [hidden]);
   const pending = useRef(Promise.resolve());
+  const [systems, setSystems] = useState(false);
+  useBackLayer(systems, () => setSystems(false));
   useEffect(() => {
     let active = true;
     const t = new URLSearchParams(window.location.search).get('t');
@@ -35,7 +39,7 @@ export function CustomerExperience({ pw = '', editing = false, publicEntry = fal
   return <div className="flex h-full min-h-0 flex-col">
     {error && <p role="alert" className="p-2 text-sm text-destructive">{error}</p>}
     <div className="min-h-0 flex-1"><CustomerVisLayer editing={editing} hidden={hiddenSet} onToggle={toggle}>
-      <QuoteBuilder pw={pw} userMode customerMode presetPhone={ready.phone} />
+      {systems || editing ? <QuoteBuilder pw={pw} userMode customerMode presetPhone={ready.phone} /> : <CustomerStart canChat={publicEntry} onSystems={() => setSystems(true)} />}
     </CustomerVisLayer></div>
   </div>;
 }

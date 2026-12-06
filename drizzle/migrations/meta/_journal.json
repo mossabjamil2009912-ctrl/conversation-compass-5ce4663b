@@ -29,6 +29,13 @@
       "when": 1796336452070,
       "tag": "0003_study_sms_kind_send_after",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796594251671,
+      "tag": "0004_customers_app_chat",
+      "breakpoints": true
     }
   ]
 }

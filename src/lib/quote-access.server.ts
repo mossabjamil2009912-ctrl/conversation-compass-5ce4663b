@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { sealSession, useSession } from "@tanstack/react-start/server";
 
 export type AccessMode = "user" | "admin";
-type QuoteSession = { mode?: AccessMode; quoteIds?: string[]; teamId?: string; customer?: boolean; phone?: string };
+type QuoteSession = { mode?: AccessMode; quoteIds?: string[]; teamId?: string; customer?: boolean; phone?: string; supportSince?: string };
 
 export function passwordMatches(input: string, expected: string | undefined): boolean {
   if (!expected) return false;

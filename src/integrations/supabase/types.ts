@@ -608,6 +608,7 @@ export type Database = {
       }
       customers: {
         Row: {
+          app_chat: boolean
           blocked: boolean
           bot_paused: boolean
           city: string | null
@@ -626,6 +627,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          app_chat?: boolean
           blocked?: boolean
           bot_paused?: boolean
           city?: string | null
@@ -643,6 +645,7 @@ export type Database = {
           unread?: number
         }
         Update: {
+          app_chat?: boolean
           blocked?: boolean
           bot_paused?: boolean
           city?: string | null
