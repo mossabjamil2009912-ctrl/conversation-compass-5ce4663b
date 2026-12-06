@@ -138,14 +138,20 @@ function Index() {
     else if (r.mode === "admin") { const saved = rememberedAdmin(); if (saved) { setPw(saved); setMode("admin"); setSection(validSection(localStorage.getItem("actes_section"))); } }
   }).catch(() => {}); return () => { active = false; }; }, [get]);
   const onLogout = () => { void logout().then(() => { if (mode === "user") forgetUser(); qc.clear(); setPw(null); setMode(null); }); };
+  // User-path back arrow: return to the section-choice screen without logging out.
+  const backToStart = () => { setMode(null); setSection(null); setArea(null); };
+  useBackLayer(mode === "user", backToStart);
   if (!mode || pw === null || (mode === "admin" && !section)) return <AccessLogin onOk={(m, p, picked) => {
     qc.clear(); rememberAccess(m, p);
     setPw(p); setMode(m); setSection(picked); setArea(null); localStorage.setItem("actes_section", picked);
   }} />;
   if (mode === "user") return <div dir="rtl" className="flex min-h-screen flex-col bg-background lg:h-screen lg:overflow-hidden">
     <FrontendRedirect />
-    <header className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
-      <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-10 w-auto" /></span>
+    <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-2 py-3">
+      <div className="flex items-center gap-1">
+        <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={backToStart}><ArrowRight /></Button>
+        <span className="logo-fx"><img src={logo} alt="ACTES أكتس" className="h-10 w-auto" /></span>
+      </div>
       <Button variant="ghost" size="sm" onClick={onLogout}><LogOut />تسجيل الخروج</Button>
     </header>
     <div className="min-h-0 flex-1"><QuoteBuilder pw="" userMode /></div>
