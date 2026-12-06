@@ -1,3 +1,4 @@
+import { MED_DEVICES } from "@/lib/medical-sizing";
 import React, { useEffect, useState } from "react";
 import { X, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -93,7 +94,7 @@ export function FormulasDialog({ pw, code, onClose }: { pw: string; code: string
   const get = useServerFn(getFormulas), save = useServerFn(saveFormulas), getK = useServerFn(getKwhPrice), saveK = useServerFn(setKwhPrice);
   const [f, setF] = useState<Formulas | null>(null);
   const [kwh, setKwh] = useState(290);
-  const [tab, setTab] = useState<"res" | "com">("com");
+  const [tab, setTab] = useState<"res" | "com" | "med">("com");
   // What is shown for editing only; the active system is chosen in «النظام الحسابي».
   const [view, setView] = useState<"eq" | "ranges">("eq");
   const [resSub, setResSub] = useState<"small" | "big">("small");
@@ -391,13 +392,29 @@ export function FormulasDialog({ pw, code, onClose }: { pw: string; code: string
             <button key={k} onClick={() => setView(k)} className={`rounded-lg px-1 py-1.5 ${view === k ? "bg-ink text-ink-foreground" : "bg-muted"}`}>{l}</button>
           ))}
         </div>
-        <div className="grid grid-cols-2 gap-1 text-[11px] font-semibold">
-          {([["res", "معادلات النظام السكني"], ["com", "معادلات النظام التجاري"]] as const).map(([k, l]) => (
+        <div className="grid grid-cols-3 gap-1 text-[11px] font-semibold">
+          {([["res", "معادلات النظام السكني"], ["com", "معادلات النظام التجاري"], ["med", "معادلات النظام الصحي"]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-1 py-1.5 ${tab === k ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{l}</button>
           ))}
         </div>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-          {!f ? <p className="text-xs text-muted-foreground">جاري التحميل…</p> : view === "ranges" ? (
+          {!f ? <p className="text-xs text-muted-foreground">جاري التحميل…</p> : tab === "med" ? (
+            <div className="space-y-2">
+              <p className="text-[11px] text-muted-foreground">قدرات تقريبية لأجهزة الأشعة (كيلووات) — عدّلها حسب الجهاز الفعلي. الاستهلاك اليومي = متوسط التشغيل × الساعات + الانتظار × بقية اليوم · الإنفرتر = مجموع القدرة القصوى × معامل الأمان.</p>
+              {MED_DEVICES.map(({ k, label }, i) => { const d = f.medical.devices[k]; const set = (p: Partial<typeof d>) => up({ medical: { ...f.medical, devices: { ...f.medical.devices, [k]: { ...d, ...p } } } }); return (
+                <Eq key={k} n={i + 1} title={label}>
+                  <Num label="القدرة القصوى أثناء الفحص (kW)" value={d.peak} onChange={(v) => set({ peak: v })} />
+                  <Num label="متوسط التشغيل (kW)" value={d.avg} onChange={(v) => set({ avg: v })} />
+                  <Num label="حمل الانتظار (kW)" value={d.standby} onChange={(v) => set({ standby: v })} />
+                  <Num label="ساعات التشغيل الافتراضية" value={d.hours} onChange={(v) => set({ hours: Math.min(24, v) })} />
+                </Eq>); })}
+              <Eq n={MED_DEVICES.length + 1} title="قواعد عامة">
+                <Num label="معامل أمان الإنفرتر" value={f.medical.safety} onChange={(v) => up({ medical: { ...f.medical, safety: v } })} />
+                <Num label="نسبة التغطية في التشغيل الجزئي" value={f.medical.partialShare} onChange={(v) => up({ medical: { ...f.medical, partialShare: Math.min(1, v) } })} />
+                <Num label="ساعات الانقطاع الافتراضية" value={f.medical.outageHours} onChange={(v) => up({ medical: { ...f.medical, outageHours: Math.min(24, v) } })} />
+              </Eq>
+            </div>
+          ) : view === "ranges" ? (
             tab === "res" ? (
               <div className="space-y-2">
                 <p className="text-[11px] text-muted-foreground">نطاق كل منظومة = الاستهلاك اليومي (كيلووات ساعة / يوم). يُختار أقرب نطاق للعميل.</p>

@@ -19,6 +19,7 @@ import { lvChoices, lvCatalogItem, lvBatOf, lvBatSizes, lvProtectionSwap, LV_BAT
 import { applyStorage, hvCapacity, storageAvailable, STORAGE_LABELS, STORAGE_GROUPS, type StorageChoice, type StorageGroup } from "@/lib/storage";
 import { extraBundles, isExtraKey, MOUNT_PREFIX, offersExtras, type ExtraSel } from "@/lib/extra-bundles";
 import { SYS_PICK, isSoon, soonNotice } from "@/lib/quote-systems";
+import { MedicalFlow } from "@/components/MedicalFlow";
 import logoClean from "@/assets/actes-logo-clean.png";
 import { Button } from "@/components/ui/button";
 import { normalizeYemeniPhone } from "@/lib/study-sms";
@@ -467,6 +468,8 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
   const [daily, setDaily] = useState("");
   const [path, setPath] = useState<"res" | "com" | null>(null);
   const [soon, setSoon] = useState<"ind" | "agr" | null>(null);
+  const [med, setMed] = useState<"flow" | "sized" | null>(null); // medical path: own steps, then the commercial kWh/day flow
+  const [medLoad, setMedLoad] = useState("");
   const [comM, setComM] = useState<ComMethod | null>(null);
   const [kwhUnit, setKwhUnit] = useState<KwhUnit>("month");
   const [tiers, setTiers] = useState<Tiers | null>(null);
@@ -807,6 +810,7 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
     if (dnPicked) return unPick();
     if (dnMode === "hours" && dnChosen !== "hours" && !(path === "com" && comM === "kwh" && kwhUnit === "hour")) return setDnMode("preset");
     if (valOk) return setValOk(false);
+    if (path === "com" && comM && med === "sized") { setPath(null); setComM(null); setKwhUnit("month"); setDnMode("preset"); setDaily(""); setValOk(false); setMed("flow"); return; }
     if (path === "com" && comM) { setComM(null); setKwhUnit("month"); setDnMode("preset"); setDaily(""); return; }
     setPath(null); setComM(null); setKwhUnit("month"); setDnMode("preset"); setDaily("");
   };
@@ -828,9 +832,11 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
     setShownOnce(false); setMsg(null); clearResult(); setBatDone(false); setPendPick(null); setExtrasDone(false); setExtraSel({ gnd: false, lp: false, mount: null, grid: false });
     setEq(null); setBrandPick(null); setBrandSel(null); setLoadOpts(null); setInvMode(null); setVolt(null);
     setInvs(null); setInvKw(null); setDnPicked(false); setDnChosen(null); setDnLate(false); setValOk(false);
-    setPath(null); setComM(null); setKwhUnit("month"); setDnMode("preset"); setPeriods([{ from: 8, to: 22 }]); setDaily("");
+    setMed(null); setPath(null); setComM(null); setKwhUnit("month"); setDnMode("preset"); setPeriods([{ from: 8, to: 22 }]); setDaily("");
   };
-  useBackLayer(Boolean(userMode && (path || soon)), () => { if (soon) { setSoon(null); return; } uBack(); });
+  useBackLayer(Boolean(userMode && (path || soon || med)), () => { if (soon) { setSoon(null); return; } if (med === "flow") { setMed(null); return; } uBack(); });
+  useEffect(() => { if (med === "sized" && invMode === "load" && !loadKw && medLoad) setLoadKw(medLoad); }, [med, invMode, loadKw, medLoad]);
+  const medDone = (r: { inverterKw: number; dailyKwh: number; solarKwh: number; backupKwh: number; nightPct: 30 | 50 | 70 }) => { setMed("sized"); setMedLoad(String(r.inverterKw)); setPath("com"); setComM("kwh"); setKwhUnit("day"); setDnMode("preset"); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDn(r.nightPct); setDaily(String(Math.max(r.solarKwh, r.backupKwh, 1))); };
   useBackLayer(showHist, () => setShowHist(false));
   useBackLayer(showEqD, () => setShowEqD(false));
   useBackLayer(share, () => { if (!busy) setShare(false); });
@@ -892,8 +898,9 @@ export function QuoteBuilder({ pw, initialCustomerId, userMode = false, customer
         <div className={userMode ? "flex flex-col items-stretch gap-4 text-center" : "flex flex-wrap items-center gap-2"}>
           <h2 className={`flex items-center gap-2 text-lg font-bold ${userMode ? "justify-center" : ""}`}><FilePlus2 className="h-5 w-5 text-primary" />إنشاء عرض سعر</h2>
           <div className={userMode ? "flex flex-col gap-3" : "mr-auto flex flex-wrap items-center gap-1"}>
-            {userMode ? (!path && !soon ? <><div className="text-sm font-bold">اختر نوع النظام:</div><div className="flex flex-col gap-3">{SYS_PICK.map(({ k, label }) => (
-              <Button key={k} type="button" variant="outline" onClick={() => { if (isSoon(k)) { setSoon(k); return; } setPath(k); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="h-14 text-base font-bold">{label}</Button>
+            {userMode && med && <div className={med === "flow" ? "" : "hidden"}><MedicalFlow m={F.medical} active={med === "flow"} onExit={() => setMed(null)} onDone={medDone} /></div>}
+            {userMode && med === "flow" ? null : userMode ? (!path && !soon ? <><div className="text-sm font-bold">اختر نوع النظام:</div><div className="flex flex-col gap-3">{SYS_PICK.map(({ k, label }) => (
+              <Button key={k} type="button" variant="outline" onClick={() => { if (isSoon(k)) { setSoon(k); return; } if (k === "med") { setMed("flow"); return; } setPath(k); setDnPicked(false); setDnChosen(null); setValOk(false); clearResult(); setLastEq(null); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="h-14 text-base font-bold">{label}</Button>
             ))}</div></> : soon ? <div className="rounded-xl border bg-card p-5 text-center"><div className="text-base font-bold">{soonNotice(soon).title}</div><div className="mt-2 text-sm font-bold text-primary">{soonNotice(soon).status}</div><p className="mt-2 text-xs leading-6 text-muted-foreground">{soonNotice(soon).body}</p><button type="button" onClick={() => setSoon(null)} className="mt-4 rounded-lg bg-muted px-3 py-1.5 text-xs font-bold">→ رجوع</button></div> : <button type="button" onClick={uBack} className="self-start rounded-lg bg-muted px-3 py-1.5 text-xs font-bold">→ رجوع</button>) : (["res", "com"] as const).map((k) => (
               <Button key={k} type="button" size="sm" variant={path === k ? "default" : "secondary"} onClick={() => { setPath(path === k ? null : k); if (k === "res" && dn === 30) setDn(50); setDnMode("preset"); setKwhUnit("month"); setComM(null); setTiers(null); setInvs(null); setInvKw(null); setEq(null); setDaily(""); }} className="font-bold">{k === "res" ? "سكني" : "تجاري"}</Button>
             ))}
