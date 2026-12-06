@@ -1,5 +1,6 @@
 import { allocateStrings, type PvLimits, type StringPlan } from "./string-layout";
 import { DEFAULT_PV_LIMITS } from "./pv-limits";
+import { DEFAULT_MEDICAL, mergeMedical, type MedicalFormulas } from "./medical-sizing";
 // Editable sizing factors ("المعادلات" screen). Saved in app_settings key `formulas` (text_value JSON),
 // sent to the bot as FORMULAS in bot-catalog, and applied live in QuoteBuilder — one set of values for app and bot.
 export type Formulas = {
@@ -54,6 +55,7 @@ export type Formulas = {
   m1dKwh: number; m1dMinBat: number; m1dMaxBat: number;    // Pylontech M1D: kWh, fewest in series, most per rack (1 CTRL_M1D per rack)
   reefKwh: number; reefMinBat: number; reefMaxBat: number; // Pylontech ReefMagic: kWh, fewest, most per tower (1 CTRL_REEFMAGIC per tower)
   presetItems: Record<string, [string, number][]>; // edited ready-made system items (catalog key, qty) by preset title; missing = original
+  medical: MedicalFormulas; // medical imaging system: device loads and rules (editable)
   comRanges: Record<string, number>; // ranges mode: commercial system range (kWh/day) by comKey; missing = panels × W × sun
 };
 // Commercial system id shared with the bot (INV_TABLE rows): inverter kW - phase (1|3, HV = 3) - panels.
@@ -64,7 +66,7 @@ export const DEFAULT_FORMULAS: Formulas = {
   dcMaxLines: 10, dcStep: 2, acSingleV: 220, acThreeDiv: 658, acSafety: 1.25, gridPanel: true, cableM: 1, dcCablePerString: 80, acCablePerInv: 4, acTable1P: [[8, 10], [16, 25]], acTable3P: [[20, 10], [30, 16], [50, 35], [80, 70], [125, 120]], mc4PerString: 1,
   panelVoc: 48.5, coldFactor: 1.1, vmaxSingle: 500, vmaxThree: 800,
   vmaxHV: 1000, panelVmp: 40.45, panelImp: 17.81, panelIsc: 18.83, vmpHotFactor: 0.85, vmpColdFactor: 1.1, pvLimits: DEFAULT_PV_LIMITS, hvMinBat: 4, hvBatPerBcu: 15, ebcOver: 7,
-  panelW: 720, pvSafety: 0.9, pvMax: { INV_DEYE_8K_1P: 12.8, INV_DEYE_12K_1P: 19.2, INV_DEYE_12K_3P: 15.6, INV_DEYE_16K_1P: 25.6, INV_DEYE_16K_3P: 25.6, INV_DEYE_20K_3P: 32, INV_DEYE_30K_3P_HV: 48, INV_DEYE_50K_3P_HV: 80, INV_DEYE_80K_3P_HV: 128, INV_DEYE_125K_3P_HV: 200, INV_SOLIS_30K_3P_HV: 60, INV_SOLIS_50K_3P_HV: 96, INV_SOLIS_80K_3P_HV: 160, INV_SOLIS_125K_3P_HV: 250 }, lvMaxKw: 25, maxInverters: 5, batKwh: 16, batTol: 0, cabKwh: 112.5, m1Kwh: 4.74, m5Kwh: 15.68, m1MaxKwh: 109.02, m1MinBat: 6, m1RackSmall: 13, m1MaxBat: 23, m5MinBat: 7, m5RackSmall: 11, m5RackMedium: 16, m5MaxBat: 20, m1dKwh: 18.0864, m1dMinBat: 6, m1dMaxBat: 15, reefKwh: 7.5, reefMinBat: 2, reefMaxBat: 10, cabTol: 5, mode: "eq", comRanges: {}, presetItems: {},
+  panelW: 720, pvSafety: 0.9, pvMax: { INV_DEYE_8K_1P: 12.8, INV_DEYE_12K_1P: 19.2, INV_DEYE_12K_3P: 15.6, INV_DEYE_16K_1P: 25.6, INV_DEYE_16K_3P: 25.6, INV_DEYE_20K_3P: 32, INV_DEYE_30K_3P_HV: 48, INV_DEYE_50K_3P_HV: 80, INV_DEYE_80K_3P_HV: 128, INV_DEYE_125K_3P_HV: 200, INV_SOLIS_30K_3P_HV: 60, INV_SOLIS_50K_3P_HV: 96, INV_SOLIS_80K_3P_HV: 160, INV_SOLIS_125K_3P_HV: 250 }, lvMaxKw: 25, maxInverters: 5, batKwh: 16, batTol: 0, cabKwh: 112.5, m1Kwh: 4.74, m5Kwh: 15.68, m1MaxKwh: 109.02, m1MinBat: 6, m1RackSmall: 13, m1MaxBat: 23, m5MinBat: 7, m5RackSmall: 11, m5RackMedium: 16, m5MaxBat: 20, m1dKwh: 18.0864, m1dMinBat: 6, m1dMaxBat: 15, reefKwh: 7.5, reefMinBat: 2, reefMaxBat: 10, cabTol: 5, mode: "eq", comRanges: {}, presetItems: {}, medical: DEFAULT_MEDICAL,
 };
 export const F: Formulas = structuredClone(DEFAULT_FORMULAS);
 export const mergeFormulas = (v: unknown): Formulas => {
@@ -88,6 +90,7 @@ export const mergeFormulas = (v: unknown): Formulas => {
     reefKwh: num(o.reefKwh, D.reefKwh), reefMinBat: num(o.reefMinBat, D.reefMinBat), reefMaxBat: num(o.reefMaxBat, D.reefMaxBat),
     mode: o.mode === "ranges" ? "ranges" : "eq",
     presetItems: Object.fromEntries(Object.entries(o.presetItems && typeof o.presetItems === "object" ? o.presetItems : {}).filter(([, l]) => Array.isArray(l) && l.length > 0 && l.every((x) => Array.isArray(x) && typeof x[0] === "string" && typeof x[1] === "number" && x[1] > 0))) as Record<string, [string, number][]>,
+    medical: mergeMedical(o.medical),
     comRanges: Object.fromEntries(Object.entries(o.comRanges && typeof o.comRanges === "object" ? o.comRanges : {}).filter(([, x]) => typeof x === "number" && isFinite(x) && x > 0)),
   };
 };
