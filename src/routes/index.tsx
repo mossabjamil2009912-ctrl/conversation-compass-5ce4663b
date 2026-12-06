@@ -183,7 +183,7 @@ function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogo
     refetchInterval: 5000,
   }));
   const { data: tickets = [] } = useTickets(pw);
-  const customers = useMemo(() => section === 'service' && area === 'support' ? allCustomers.filter(c => isSupportCustomer(c.phone, tickets)) : allCustomers, [allCustomers, section, area, tickets]);
+  const customers = useMemo(() => section === 'service' && area === 'support' ? allCustomers.filter(c => c.app_chat || isSupportCustomer(c.phone, tickets)) : allCustomers.filter(c => !c.app_chat), [allCustomers, section, area, tickets]);
   const allowedViews = sectionViews(section, area);
   const rootView = allowedViews[0] ?? 'chats';
   // حفظ كل المحادثات على الجهاز للعمل دون إنترنت
