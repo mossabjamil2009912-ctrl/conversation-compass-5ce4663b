@@ -1,0 +1,1 @@
+ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS support_mode boolean NOT NULL DEFAULT false;

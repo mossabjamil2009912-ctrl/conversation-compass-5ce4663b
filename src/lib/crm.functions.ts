@@ -329,6 +329,8 @@ export const updateTicket = createServerFn({ method: "POST" })
       assigned_to: data.assigned_to ?? t.assigned_to,
       resolved_at: data.status === "resolved" ? new Date().toISOString() : null,
     }).eq("id", data.id);
+    // Closing the ticket ends the direct chat: back to sales and the bot replies again.
+    if (data.status === "resolved" && t.customer_id) await supabaseAdmin.from("customers").update({ support_mode: false }).eq("id", t.customer_id);
     return { ok: true };
   });
 

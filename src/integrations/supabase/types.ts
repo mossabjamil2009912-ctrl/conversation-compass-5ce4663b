@@ -622,6 +622,7 @@ export type Database = {
           notes: string | null
           phone: string
           stage: string
+          support_mode: boolean
           system: string | null
           unread: number
         }
@@ -641,6 +642,7 @@ export type Database = {
           notes?: string | null
           phone: string
           stage?: string
+          support_mode?: boolean
           system?: string | null
           unread?: number
         }
@@ -659,6 +661,7 @@ export type Database = {
           notes?: string | null
           phone?: string
           stage?: string
+          support_mode?: boolean
           system?: string | null
           unread?: number
         }

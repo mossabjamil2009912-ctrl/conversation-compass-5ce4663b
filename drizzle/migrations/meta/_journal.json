@@ -36,6 +36,13 @@
       "when": 1796594251671,
       "tag": "0004_customers_app_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796598073971,
+      "tag": "0005_customer_support_mode",
+      "breakpoints": true
     }
   ]
 }

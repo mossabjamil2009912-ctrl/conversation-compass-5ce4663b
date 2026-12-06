@@ -16,8 +16,8 @@ export const Route = createFileRoute("/api/public/bot-paused")({
         const tail = String(raw.phone ?? "").replace(/\D/g, "").slice(-9);
         if (tail.length < 9) return Response.json({ paused: false });
         const { supabaseAdmin } = await import("@/lib/db.server");
-        const { data } = await supabaseAdmin.from("customers").select("bot_paused").like("phone", `%${tail}`).limit(1);
-        return Response.json({ paused: !!data?.[0]?.bot_paused });
+        const { data } = await supabaseAdmin.from("customers").select("bot_paused, support_mode").like("phone", `%${tail}`).limit(1);
+        return Response.json({ paused: !!data?.[0]?.bot_paused || !!data?.[0]?.support_mode });
       },
     },
   },

@@ -74,7 +74,7 @@ export const supportSend = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.from("messages").insert({ customer_id: c.id, direction: "customer", kind: "text", text: data.text });
     if (error) throw new Error("تعذر الإرسال");
     await supabaseAdmin.from("customers").update({
-      app_chat: true, unread: (c.unread ?? 0) + 1, last_message: data.text, last_at: now,
+      app_chat: true, support_mode: true, unread: (c.unread ?? 0) + 1, last_message: data.text, last_at: now,
       ...(c.blocked ? {} : { deleted_at: null }), ...(!c.name && data.name ? { name: data.name } : {}),
     }).eq("id", c.id);
     const { data: open } = await supabaseAdmin.from("support_tickets").select("id").eq("customer_id", c.id).neq("status", "resolved").limit(1);

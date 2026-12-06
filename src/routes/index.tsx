@@ -44,7 +44,7 @@ import { CustomerQuotes } from "@/components/CustomerQuotes";
 import { FilePlus2, Route as RouteIcon } from "lucide-react";
 import { BotFlow } from "@/components/BotFlow";
 import { CustomerExperience } from "@/components/CustomerExperience";
-import { sectionLabels, sectionViews, isSupportCustomer, type CrmSection, type ServiceArea, type CrmView } from "@/lib/crm-sections";
+import { sectionLabels, sectionViews, isSupportChat, type CrmSection, type ServiceArea, type CrmView } from "@/lib/crm-sections";
 import { ActsAdmin } from "@/components/ActsAdmin";
 import { ChatActions, DeletedChats, useLongPress } from "@/components/ChatDelete";
 import { Users as UsersIcon } from "lucide-react";
@@ -183,7 +183,7 @@ function Dashboard({ pw, onLogout, section, area, onBack }: { pw: string; onLogo
     refetchInterval: 5000,
   }));
   const { data: tickets = [] } = useTickets(pw);
-  const customers = useMemo(() => section === 'service' && area === 'support' ? allCustomers.filter(c => c.app_chat || isSupportCustomer(c.phone, tickets)) : allCustomers.filter(c => !c.app_chat), [allCustomers, section, area, tickets]);
+  const customers = useMemo(() => section === 'service' && area === 'support' ? allCustomers.filter(c => isSupportChat(c, tickets)) : allCustomers.filter(c => !isSupportChat(c, tickets)), [allCustomers, section, area, tickets]);
   const allowedViews = sectionViews(section, area);
   const rootView = allowedViews[0] ?? 'chats';
   // حفظ كل المحادثات على الجهاز للعمل دون إنترنت

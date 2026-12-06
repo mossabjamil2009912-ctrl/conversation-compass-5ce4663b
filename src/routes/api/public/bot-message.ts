@@ -65,6 +65,8 @@ export const Route = createFileRoute("/api/public/bot-message")({
           let id = existing?.id;
           if (id) {
             // محظور: تُحفظ الرسائل مخفية فقط. محذوف: يعود كمحادثة جديدة عند رسالة العميل
+            // Customer wrote on WhatsApp: team replies go back to WhatsApp.
+            if (d.direction === "customer") Object.assign(patch, { app_chat: false });
             Object.assign(patch, incomingVisibility(existing!, d.direction, d.direction === "customer" || movedStage));
             await supabaseAdmin.from("customers").update(patch).eq("id", id);
           } else {

@@ -25,7 +25,10 @@ export const Route = createFileRoute("/api/public/bot-ticket")({
         const d = p.data;
         const phone = d.phone.replace(/[^\d]/g, "");
         const { supabaseAdmin } = await import("@/lib/db.server");
-        const { data: c } = await supabaseAdmin.from("customers").select("id").eq("phone", phone).maybeSingle();
+        let { data: c } = await supabaseAdmin.from("customers").select("id").eq("phone", phone).maybeSingle();
+        // Entering the support path makes this a direct staff chat: support screen only, bot silent.
+        if (c) await supabaseAdmin.from("customers").update({ support_mode: true }).eq("id", c.id);
+        else ({ data: c } = await supabaseAdmin.from("customers").insert({ phone, name: d.name, city: d.city, support_mode: true }).select("id").single());
         const { data: t, error } = await supabaseAdmin.from("support_tickets").insert({
           phone, customer_id: c?.id ?? null, name: d.name, city: d.city, device: d.device,
           issue_type: d.issue_type, description: d.description, media_id: d.media_id, media_type: d.media_type,
