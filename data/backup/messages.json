@@ -384,6 +384,18 @@
   "mime": null
  },
  {
+  "id": "076df49d-8929-4dee-8d90-afa6c1ac89d1",
+  "customer_id": "2a54f990-ec59-4204-9645-8ab1d822af41",
+  "direction": "customer",
+  "kind": "text",
+  "text": "0",
+  "created_at": "2026-12-07T00:09:25.82+00:00",
+  "file_name": null,
+  "media_id": null,
+  "media_url": null,
+  "mime": null
+ },
+ {
   "id": "f378497e-2b3f-4cae-b47d-671334bedffa",
   "customer_id": "030580ae-28b1-42f7-b27e-2fa3b48477df",
   "direction": "customer",
@@ -414,6 +426,18 @@
   "kind": "text",
   "text": "الألواح\n▫️ سنتك 595 وات\n▫️ سنتك 720 وات",
   "created_at": "2026-10-22T19:01:59.067+00:00",
+  "file_name": null,
+  "media_id": null,
+  "media_url": null,
+  "mime": null
+ },
+ {
+  "id": "55bcc590-0155-43d9-a40d-6f6c9f282a3a",
+  "customer_id": "2a54f990-ec59-4204-9645-8ab1d822af41",
+  "direction": "customer",
+  "kind": "button",
+  "text": "طلب عرض سعر",
+  "created_at": "2026-12-07T00:10:09.486+00:00",
   "file_name": null,
   "media_id": null,
   "media_url": null,
